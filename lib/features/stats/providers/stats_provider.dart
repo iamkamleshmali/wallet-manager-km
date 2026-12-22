@@ -5,12 +5,15 @@ import '../../transactions/models/transaction_model.dart';
 import '../../transactions/providers/transaction_provider.dart';
 
 enum StatsPeriod {
+  daily,
   weekly,
   monthly,
   yearly;
 
   String get label {
     switch (this) {
+      case StatsPeriod.daily:
+        return 'Daily';
       case StatsPeriod.weekly:
         return 'Weekly';
       case StatsPeriod.monthly:
@@ -99,6 +102,10 @@ class StatsNotifier extends StateNotifier<StatsState> {
     late DateTime end;
 
     switch (state.period) {
+      case StatsPeriod.daily:
+        start = DateTime(now.year, now.month, now.day);
+        end = start.add(const Duration(days: 1));
+        break;
       case StatsPeriod.weekly:
         // Current week (starting Monday)
         final weekday = now.weekday; // 1 = Monday, 7 = Sunday

@@ -18,7 +18,7 @@ void main() async {
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFF26282E),
+      systemNavigationBarColor: Color(0xFF090D16),
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
