@@ -55,13 +55,24 @@ jobs:
           keytool -list -v -keystore release.jks -alias "${{ secrets.KEY_ALIAS }}" -storepass "${{ secrets.KEYSTORE_PASSWORD }}" | grep -E "SHA1:|SHA256:" || true
           echo "=================================================="
 
+      - name: Extract version from pubspec.yaml
+        id: version
+        run: |
+          FULL_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          VERSION_NAME=$(echo "$FULL_VERSION" | cut -d'+' -f1)
+          BUILD_NUMBER=$(echo "$FULL_VERSION" | cut -d'+' -f2)
+          echo "full_version=$FULL_VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUMBER:-${{ github.run_number }}}" >> "$GITHUB_OUTPUT"
+          echo "Detected pubspec.yaml version: $VERSION_NAME (build ${BUILD_NUMBER:-${{ github.run_number }}})"
+
       - name: Build Flutter Release APK
         env:
           KEYSTORE_PATH: release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: flutter build apk --release --no-tree-shake-icons --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }}
+        run: flutter build apk --release --no-tree-shake-icons --build-name=${{ steps.version.outputs.version_name }} --build-number=${{ github.run_number }}
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
@@ -73,18 +84,16 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: "v1.0.${{ github.run_number }}"
-          name: "Release v1.0.${{ github.run_number }}"
+          tag_name: "v${{ steps.version.outputs.version_name }}"
+          name: "Wallet Manager v${{ steps.version.outputs.version_name }}"
           body: |
-            ### 🚀 Wallet Manager Release v1.0.${{ github.run_number }}
-            
+            ### 🚀 Wallet Manager v${{ steps.version.outputs.version_name }}
+
             #### Highlights & Features:
-            - **Official Wallet Manager Coral Branding & White Line-Art Wallet Logo**
-            - **Fresh install start ₹0 clean** (no dummy accounts or fake transactions)
-            - **Offline-first SQLite relational ledger** with double-entry balance sheet logic
-            - **Strictly tailored for Indian Rupees (₹ INR)**
-            - **Interactive fl_chart donut analytics** and dynamic net worth trajectory
-            - **Google Drive AppData cloud backup & restore**
+            - **Dark-Mode Fluid Glass UI** with floating pill dock, frosted balance hero card, and curved Cashflow analytics
+            - **Offline-first SQLite relational ledger** with double-entry balance sheet logic (`₹ INR`)
+            - **Google Drive `appDataFolder` cloud backup & restore**
+            - **Passcode & Biometric lock** with background resume protection
             - **OTA In-App Updater** directly checking GitHub Releases
             - **CalcBox & Excel/CSV export & import**
           files: build/app/outputs/flutter-apk/app-release.apk
