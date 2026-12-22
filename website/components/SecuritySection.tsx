@@ -1,104 +1,74 @@
-"use client";
-
 import {
-  ShieldAlert,
+  ShieldCheck,
   Fingerprint,
-  KeyRound,
   EyeOff,
-  Radio,
-  FileCheck,
-  CheckCircle2,
-  Lock,
+  ShieldAlert,
 } from "lucide-react";
 
-export default function SecuritySection() {
-  const securityPillars = [
-    {
-      icon: Fingerprint,
-      title: "Biometric & 4-Digit Passcode",
-      description:
-        "Protect your financial logs from prying eyes. Enable instant Fingerprint, Face Unlock, or a 4-digit security PIN whenever the app opens.",
-      badge: "Instant Authentication",
-      color: "from-coral-500 to-warmOrange-500",
-    },
-    {
-      icon: EyeOff,
-      title: "Zero Bank SMS Scraping",
-      description:
-        "We never request SMS or Contact permissions. Your bank alerts, OTPs, and personal communications stay completely private on your device.",
-      badge: "Zero Intrusive Permissions",
-      color: "from-amber-500 to-orange-500",
-    },
-    {
-      icon: Radio,
-      title: "Zero In-App Ads & Telemetry",
-      description:
-        "The Android app contains zero ad SDKs, zero trackers, and zero telemetry. The website uses only privacy-friendly, cookie-free aggregated page-view metrics.",
-      badge: "100% In-App Tracker-Free",
-      color: "from-blue-500 to-indigo-500",
-    },
-    {
-      icon: FileCheck,
-      title: "Open-Source & Verifiable",
-      description:
-        "Every single line of Flutter and Dart code is published open-source on GitHub. Audit the source code yourself with complete transparency.",
-      badge: "MIT / Open-Source",
-      color: "from-emerald-500 to-teal-500",
-    },
-  ];
+const securityPillars = [
+  {
+    icon: Fingerprint,
+    title: "PIN + Biometric Auto-Lock",
+    description:
+      "Your 4-digit passcode is salted and SHA-256 hashed in Android Keystore, with automatic re-lock whenever the app resumes from background.",
+    accent: "from-sky-400 to-indigo-400",
+  },
+  {
+    icon: EyeOff,
+    title: "Zero SMS or Contact Access",
+    description:
+      "We never request SMS or Contact permissions. Your bank alerts, OTPs, and personal communications stay completely private on your device.",
+    accent: "from-indigo-400 to-violet-400",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Zero Telemetry & Zero Ads",
+    description:
+      "No analytics SDKs, no crash trackers, and no ad networks inside the Android app. Open-source MIT code you can audit anytime.",
+    accent: "from-emerald-400 to-sky-400",
+  },
+];
 
+export default function SecuritySection() {
   return (
-    <section id="security" className="py-24 bg-white dark:bg-[#070A0F] relative">
+    <section id="security" className="relative py-20 lg:py-28 bg-[#090D16]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-4 border border-emerald-500/20">
-            <Lock className="w-3.5 h-3.5" />
-            Security & Privacy by Design
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/10 text-emerald-300 border border-emerald-400/25 text-xs font-bold uppercase tracking-wider mb-4">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Privacy by Architecture
           </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4">
-            Your personal wealth is{" "}
-            <span className="bg-gradient-to-r from-emerald-500 to-teal-500 bg-clip-text text-transparent">
-              nobody else&apos;s business.
-            </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
+            Your financial ledger stays yours
           </h2>
-          <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300">
-            Unlike venture-backed apps that monetize your transaction data, Wallet Manager
-            is built on the core principle that financial data must remain strictly confidential.
+          <p className="text-slate-400 text-base">
+            Designed for people who refuse to trade their bank history for a pretty chart.
           </p>
         </div>
 
-        {/* 4 Security Pillars Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {securityPillars.map((pillar) => {
             const Icon = pillar.icon;
             return (
               <div
                 key={pillar.title}
-                className="p-8 rounded-3xl bg-[#FAFAFC] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow"
+                className="p-7 rounded-3xl bg-white/[0.06] backdrop-blur-xl border border-white/[0.12] flex flex-col"
               >
-                <div className="flex items-center justify-between mb-6">
-                  <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${pillar.color} flex items-center justify-center text-white shadow-sm`}
-                  >
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {pillar.badge}
-                  </span>
+                <div
+                  className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${pillar.accent} text-slate-950 flex items-center justify-center mb-5 shadow-glow-sky`}
+                >
+                  <Icon className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                <h3 className="text-lg font-bold text-white mb-2">
                   {pillar.title}
                 </h3>
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p className="text-sm text-slate-400 leading-relaxed">
                   {pillar.description}
                 </p>
               </div>
             );
           })}
         </div>
-
       </div>
     </section>
   );

@@ -16,7 +16,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#FF5E57",
+  themeColor: "#090D16",
   width: "device-width",
   initialScale: 1,
 };
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://wallet-manager-km.vercel.app"),
   title: "Wallet Manager — Offline-First Personal Finance & Expense Tracker",
   description:
-    "Double-entry bookkeeping, visual charts, receipt photo storage, and encrypted Google Drive auto-sync. Completely offline-first, no ads, no bank SMS scraping. 100% private Android app.",
+    "Dark-Mode Fluid Glass personal finance app with double-entry SQLite ledger, curved cashflow analytics, layered wallet cards, and Google Drive AppData sync. 100% private Android app.",
   keywords: [
     "Wallet Manager",
     "Money Manager",
@@ -41,9 +41,9 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   openGraph: {
-    title: "Wallet Manager — The Easiest Way to Manage Personal Finances",
+    title: "Wallet Manager — Fluid Glass Personal Finance for Android",
     description:
-      "Offline-first, 100% private expense tracker with double-entry ledger, receipt storage, and encrypted Google Drive sync.",
+      "Offline-first, 100% private expense tracker with double-entry ledger, layered wallet cards, and Google Drive AppData sync.",
     type: "website",
     url: "https://wallet-manager-km.vercel.app",
     siteName: "Wallet Manager",
@@ -60,7 +60,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Wallet Manager — Offline-First Expense Tracker",
     description:
-      "Manage transactions, visual charts, and encrypted Google Drive auto-sync with zero tracking.",
+      "Manage transactions, cashflow analytics, and Google Drive AppData sync with zero tracking.",
     images: ["/og-image.png"],
   },
   icons: {
@@ -84,10 +84,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`scroll-smooth ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`dark scroll-smooth ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-[#FAFAFC] text-slate-800 dark:bg-[#0B0F17] dark:text-slate-100 font-sans antialiased selection:bg-coral-500 selection:text-white">
+      <body className="min-h-screen bg-[#090D16] text-slate-100 font-sans antialiased selection:bg-sky-400 selection:text-slate-950">
         {children}
         <Analytics />
       </body>

@@ -24,25 +24,25 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-[#FAFAFC] dark:bg-[#0B0F17] text-slate-800 dark:text-slate-100 selection:bg-coral-500 selection:text-white flex flex-col">
+    <div className="min-h-screen bg-[#090D16] text-slate-100 selection:bg-sky-400 selection:text-slate-950 flex flex-col">
       {/* Header Bar */}
-      <header className="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-[#0B0F17]/80 backdrop-blur-md sticky top-0 z-40">
+      <header className="border-b border-white/[0.10] bg-[#090D16]/85 backdrop-blur-xl sticky top-0 z-40">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
           <Link
             href="/"
             className="flex items-center gap-2.5 group focus:outline-none"
             aria-label="Return to Wallet Manager Home"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-coral-500 to-warmOrange-500 flex items-center justify-center text-white shadow-glow-coral group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-400 flex items-center justify-center text-slate-950 shadow-glow-sky group-hover:scale-105 transition-transform">
               <Wallet className="w-4 h-4" />
             </div>
-            <span className="font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
+            <span className="font-extrabold text-base tracking-tight text-white">
               Wallet Manager
             </span>
           </Link>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-coral-700 dark:text-coral-400 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-400 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Home</span>
@@ -53,26 +53,26 @@ export default function PrivacyPage() {
       {/* Main Privacy Policy Content */}
       <main className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <div className="mb-10 text-center sm:text-left">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-bold uppercase tracking-wider mb-4 border border-emerald-500/20">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/10 text-emerald-300 text-xs font-bold uppercase tracking-wider mb-4 border border-emerald-400/25">
             <ShieldCheck className="w-3.5 h-3.5" />
             Zero-Knowledge & Offline-First
           </div>
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-3">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-3">
             Privacy Policy
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 font-medium">
+          <p className="text-sm text-slate-400 font-medium">
             Last Updated: October 18, 2026 • Version 1.2
           </p>
         </div>
 
-        <div className="space-y-10 text-slate-700 dark:text-slate-300 text-base leading-relaxed">
+        <div className="space-y-8 text-slate-300 text-base leading-relaxed">
           {/* Summary Callout */}
-          <section className="p-6 rounded-2xl bg-coral-500/5 dark:bg-coral-500/10 border border-coral-500/20">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2 flex items-center gap-2">
-              <Lock className="w-5 h-5 text-coral-600 dark:text-coral-400" />
+          <section className="p-6 rounded-3xl bg-white/[0.06] backdrop-blur-xl border border-white/[0.12]">
+            <h2 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
+              <Lock className="w-5 h-5 text-sky-400" />
               Summary of Our Privacy Commitments
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-slate-300">
               The <strong>Wallet Manager Android application</strong> is 100% offline-first with zero telemetry, zero in-app analytics, zero advertising SDKs, and zero bank SMS scraping. Your financial records never leave your device unless you choose to sync them directly to your personal Google Drive. The <strong>showcase website</strong> uses zero cookies and only anonymous, privacy-friendly aggregated page-view analytics.
             </p>
           </section>
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
           {/* 1. On-Device Data Storage */}
           <section className="space-y-3">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Database className="w-5 h-5 text-coral-600 dark:text-coral-400" />
+              <Database className="w-5 h-5 text-sky-400" />
               1. 100% Local On-Device Data Storage
             </h2>
             <p>
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
           {/* 2. Android Device Permissions */}
           <section className="space-y-4">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Smartphone className="w-5 h-5 text-coral-600 dark:text-coral-400" />
+              <Smartphone className="w-5 h-5 text-sky-400" />
               2. Android Device Permissions
             </h2>
             <p>
@@ -150,7 +150,7 @@ export default function PrivacyPage() {
               Wallet Manager is free and open-source software licensed under the MIT License. The official installation APK packages are built transparently using GitHub Actions and hosted on official GitHub Releases:
             </p>
             <ul className="list-disc list-inside space-y-1.5 text-sm pl-2">
-              <li>Source repository: <a href={SITE_CONFIG.github.repoUrl} target="_blank" rel="noopener noreferrer" className="text-coral-700 dark:text-coral-400 underline font-semibold">github.com/{SITE_CONFIG.github.owner}/{SITE_CONFIG.github.repo}</a></li>
+              <li>Source repository: <a href={SITE_CONFIG.github.repoUrl} target="_blank" rel="noopener noreferrer" className="text-sky-400 underline font-semibold">github.com/{SITE_CONFIG.github.owner}/{SITE_CONFIG.github.repo}</a></li>
               <li>The landing page fetches latest release tags and package sizes directly from the public GitHub Releases API.</li>
               <li>Anyone is free to audit the source code, verify dependencies, or build the APK directly from source.</li>
             </ul>

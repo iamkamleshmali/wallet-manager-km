@@ -1,118 +1,87 @@
 "use client";
 
-import {
-  Download,
-  ShieldAlert,
-  Smartphone,
-  CheckCircle2,
-  ExternalLink,
-  HelpCircle,
-  Sparkles,
-} from "lucide-react";
+import { Download, ShieldCheck, Smartphone, HelpCircle } from "lucide-react";
 import { useGitHubRelease } from "@/hooks/useGitHubRelease";
 import { triggerDownloadConfetti } from "@/lib/confetti";
+
+const steps = [
+  {
+    num: "01",
+    title: "Download Official APK",
+    desc: "Tap the Direct APK button to download the signed app-release.apk directly from GitHub Releases.",
+  },
+  {
+    num: "02",
+    title: "Allow Browser Install",
+    desc: "When Android prompts, enable 'Install unknown apps' once for your browser. The APK is signed and verifiable.",
+  },
+  {
+    num: "03",
+    title: "Launch & Set Up Wallets",
+    desc: "Open Wallet Manager, create your Cash, Bank, or UPI wallets, and optionally enable PIN/Biometric lock.",
+  },
+];
 
 export default function InstallationGuide() {
   const { tagName, apkUrl, apkSizeMb } = useGitHubRelease();
 
-  const steps = [
-    {
-      num: "01",
-      title: "Download the APK File",
-      description:
-        "Click the 'Download Android APK' button. The official .apk package will be fetched directly from GitHub Releases.",
-      tip: `File size is only ${apkSizeMb}. Look for the download notification in your browser tray.`,
-      actionText: "Download APK",
-      isDownload: true,
-    },
-    {
-      num: "02",
-      title: "Allow 'Install Unknown Apps'",
-      description:
-        "When opening the downloaded APK, Android may show a standard prompt: 'For your security, your phone is not allowed to install unknown apps from this source.'",
-      tip: "Tap 'Settings' on the popup and toggle 'Allow from this source' for Chrome or your file manager.",
-      actionText: "Standard Android Step",
-      isDownload: false,
-    },
-    {
-      num: "03",
-      title: "Tap Install & Launch",
-      description:
-        "Return to the installer screen and tap 'Install'. Once completed, tap 'Open' to launch Wallet Manager and start tracking with complete privacy!",
-      tip: "Your database stays preserved even when updating to future versions.",
-      actionText: "Ready in 30 Seconds",
-      isDownload: false,
-    },
-  ];
-
   return (
-    <section id="install" className="py-24 bg-[#FAFAFC] dark:bg-[#0B0F17] relative">
+    <section id="install" className="relative py-20 lg:py-28 bg-[#090D16]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Heading */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-coral-500/10 text-coral-700 dark:text-coral-400 text-xs font-bold uppercase tracking-wider mb-4 border border-coral-500/20">
+        <div className="text-center max-w-2xl mx-auto mb-14">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-400/10 text-indigo-300 border border-indigo-400/25 text-xs font-bold uppercase tracking-wider mb-4">
             <Smartphone className="w-3.5 h-3.5" />
-            Quick Setup Walkthrough
+            2-Minute Setup
           </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight mb-4">
-            How to install the APK on{" "}
-            <span className="bg-gradient-to-r from-coral-500 to-warmOrange-500 bg-clip-text text-transparent">
-              any Android device.
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
+            Install on Android in{" "}
+            <span className="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">
+              3 simple steps
             </span>
           </h2>
-          <p className="text-base sm:text-lg text-slate-700 dark:text-slate-300">
-            Android allows direct app installations without relying on app stores.
-            Follow these 3 easy steps to install Wallet Manager in less than a minute.
+          <p className="text-slate-400 text-base">
+            Future updates install directly inside the app via the built-in GitHub Releases OTA updater.
           </p>
         </div>
 
-        {/* 3 Step Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-          {steps.map((step) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          {steps.map((s) => (
             <div
-              key={step.num}
-              className="relative p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm flex flex-col justify-between"
+              key={s.num}
+              className="p-7 rounded-3xl bg-white/[0.06] backdrop-blur-xl border border-white/[0.12]"
             >
-              <div>
-                <div className="flex items-center justify-between mb-6">
-                  <span className="text-3xl font-black bg-gradient-to-r from-coral-500 to-warmOrange-500 bg-clip-text text-transparent">
-                    {step.num}
-                  </span>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {step.actionText}
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">
-                  {step.title}
-                </h3>
-                <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-6">
-                  {step.description}
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-start gap-2 bg-slate-50/70 dark:bg-slate-800/40 p-3 rounded-2xl">
-                <HelpCircle className="w-4 h-4 text-coral-500 flex-shrink-0 mt-0.5" />
-                <span>{step.tip}</span>
-              </div>
+              <span className="text-3xl font-black bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent tabular-nums">
+                {s.num}
+              </span>
+              <h3 className="text-lg font-bold text-white mt-3 mb-2">
+                {s.title}
+              </h3>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                {s.desc}
+              </p>
             </div>
           ))}
         </div>
 
-        {/* Action CTA Bar */}
-        <div className="text-center">
+        <div className="flex flex-col items-center gap-4">
           <a
             href={apkUrl}
             download="app-release.apk"
             rel="noopener noreferrer"
             onClick={() => triggerDownloadConfetti()}
-            className="inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-coral-500 to-warmOrange-500 hover:from-coral-600 hover:to-warmOrange-600 text-white font-extrabold text-base shadow-xl hover:shadow-2xl hover:scale-105 active:scale-98 transition-all duration-200"
+            className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-glow-sky hover:brightness-110 active:scale-95 transition-all duration-200"
           >
             <Download className="w-5 h-5" />
-            <span>Download Android APK ({tagName} • {apkSizeMb})</span>
+            <span className="tabular-nums">
+              Download Android APK ({tagName} • {apkSizeMb})
+            </span>
           </a>
-        </div>
 
+          <div className="flex items-center gap-2 text-xs text-slate-400">
+            <HelpCircle className="w-4 h-4 text-sky-400 flex-shrink-0" />
+            <span>Upgrading from an older version? Your local SQLite data is preserved automatically.</span>
+          </div>
+        </div>
       </div>
     </section>
   );

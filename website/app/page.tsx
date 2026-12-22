@@ -11,7 +11,7 @@ import MobileStickyDownload from "@/components/MobileStickyDownload";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAFAFC] dark:bg-[#0B0F17] text-slate-800 dark:text-slate-100 selection:bg-coral-500 selection:text-white">
+    <div className="flex min-h-screen flex-col bg-[#090D16] text-slate-100 selection:bg-sky-400 selection:text-slate-950">
       {/* Navigation Header */}
       <Navbar />
 

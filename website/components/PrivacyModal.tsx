@@ -80,7 +80,7 @@ export default function PrivacyModal({ isOpen, onClose }: PrivacyModalProps) {
         <div className="mt-8 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end">
           <button
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl bg-coral-500 hover:bg-coral-600 text-white font-bold text-xs transition-colors"
+            className="px-6 py-2.5 rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 text-slate-950 font-bold text-xs transition-all hover:brightness-110"
           >
             I Understand
           </button>
