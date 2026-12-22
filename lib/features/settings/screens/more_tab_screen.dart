@@ -1,20 +1,23 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'dart:io';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/csv_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../accounts/providers/account_provider.dart';
 import '../../accounts/screens/accounts_tab_screen.dart';
+import '../../transactions/providers/transaction_provider.dart';
 import 'about_screen.dart';
 import 'backup_sync_screen.dart';
 import 'calc_box_screen.dart';
 import 'configuration_screen.dart';
 import 'security_settings_screen.dart';
 
-class MoreTabScreen extends StatelessWidget {
+class MoreTabScreen extends ConsumerWidget {
   const MoreTabScreen({super.key});
 
-  void _handleCsvExportImport(BuildContext context) {
+  void _handleCsvExportImport(BuildContext context, WidgetRef ref) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.darkCard,
@@ -45,6 +48,8 @@ class MoreTabScreen extends StatelessWidget {
                   if (result != null && result.files.single.path != null) {
                     final content = await File(result.files.single.path!).readAsString();
                     final count = await CsvService.instance.importTransactionsFromCsv(content);
+                    await ref.read(accountsProvider.notifier).loadAccounts();
+                    await ref.read(transactionsProvider.notifier).loadTransactions();
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Successfully imported $count transactions!')),
@@ -61,7 +66,7 @@ class MoreTabScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final menuItems = [
       _MenuItem(
         icon: Icons.tune_rounded,
@@ -103,7 +108,7 @@ class MoreTabScreen extends StatelessWidget {
         title: 'Excel / CSV',
         subtitle: 'Export & Import',
         color: const Color(0xFF5F27CD),
-        onTap: () => _handleCsvExportImport(context),
+        onTap: () => _handleCsvExportImport(context, ref),
       ),
       _MenuItem(
         icon: Icons.info_outline_rounded,

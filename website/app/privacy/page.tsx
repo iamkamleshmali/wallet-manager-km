@@ -135,7 +135,7 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside space-y-1.5 text-sm pl-2">
               <li>The app requests only the restricted <code>https://www.googleapis.com/auth/drive.appdata</code> scope.</li>
               <li>Backups are stored inside your private Google Drive Application Data folder, which is hidden from standard folder browsing and inaccessible to other applications.</li>
-              <li>Backups are encrypted on your device prior to upload.</li>
+              <li>Backups are transferred directly over encrypted HTTPS to your private Google Drive <code>appDataFolder</code> and protected at rest by Google Drive&apos;s server-side encryption.</li>
               <li>No intermediary or relay servers ever handle or inspect your Google OAuth credentials or backup files.</li>
             </ul>
           </section>

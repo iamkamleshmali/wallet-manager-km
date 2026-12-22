@@ -15,7 +15,6 @@ class GoogleDriveBackupService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: [
       drive.DriveApi.driveAppdataScope,
-      drive.DriveApi.driveFileScope,
     ],
   );
 

@@ -36,7 +36,7 @@ class AppTheme {
         ),
         iconTheme: IconThemeData(color: AppColors.textPrimaryDark),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.darkCard,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -54,7 +54,7 @@ class AppTheme {
         type: BottomNavigationBarType.fixed,
         elevation: 12,
       ),
-      tabBarTheme: const TabBarTheme(
+      tabBarTheme: const TabBarThemeData(
         indicatorColor: AppColors.expense,
         labelColor: AppColors.textPrimaryDark,
         unselectedLabelColor: AppColors.textSecondaryDark,
@@ -62,7 +62,7 @@ class AppTheme {
         unselectedLabelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         indicatorSize: TabBarIndicatorSize.tab,
       ),
-      dialogTheme: DialogTheme(
+      dialogTheme: DialogThemeData(
         backgroundColor: AppColors.darkCard,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -138,7 +138,7 @@ class AppTheme {
         ),
         iconTheme: IconThemeData(color: AppColors.textPrimaryLight),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.lightCard,
         elevation: 0,
         shape: RoundedRectangleBorder(

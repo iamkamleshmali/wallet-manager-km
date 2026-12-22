@@ -21,16 +21,98 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
     _loadState();
   }
 
+  @override
+  void dispose() {
+    _pinController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadState() async {
     final pass = await AuthService.instance.isPasscodeEnabled();
     final bio = await AuthService.instance.isBiometricEnabled();
     final avail = await AuthService.instance.isBiometricAvailable();
 
-    setState(() {
-      _isPasscodeEnabled = pass;
-      _isBiometricEnabled = bio;
-      _hasBiometrics = avail;
-    });
+    if (mounted) {
+      setState(() {
+        _isPasscodeEnabled = pass;
+        _isBiometricEnabled = bio;
+        _hasBiometrics = avail;
+      });
+    }
+  }
+
+  Future<bool> _verifyBeforeDisable() async {
+    final bioEnabled = await AuthService.instance.isBiometricEnabled();
+    final bioAvail = await AuthService.instance.isBiometricAvailable();
+    if (bioEnabled && bioAvail) {
+      final bioSuccess = await AuthService.instance.authenticateWithBiometrics(
+        reason: 'Verify identity to disable passcode lock',
+      );
+      if (bioSuccess) return true;
+    }
+
+    if (!mounted) return false;
+    final verifyController = TextEditingController();
+    bool isError = false;
+
+    final verified = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.darkCard,
+          title: const Text('Verify Current Passcode'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Enter your 4-digit passcode to turn off lock protection.',
+                style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: verifyController,
+                keyboardType: TextInputType.number,
+                maxLength: 4,
+                obscureText: true,
+                autofocus: true,
+                style: const TextStyle(letterSpacing: 16, fontSize: 24, fontWeight: FontWeight.w700),
+                textAlign: TextAlign.center,
+                decoration: InputDecoration(
+                  counterText: '',
+                  errorText: isError ? 'Incorrect passcode' : null,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondaryDark)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
+              onPressed: () async {
+                if (verifyController.text.length == 4) {
+                  final ok = await AuthService.instance.verifyPin(verifyController.text);
+                  if (ok) {
+                    if (ctx.mounted) Navigator.pop(ctx, true);
+                  } else {
+                    setDialogState(() {
+                      isError = true;
+                      verifyController.clear();
+                    });
+                  }
+                }
+              },
+              child: const Text('Verify', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    verifyController.dispose();
+    return verified == true;
   }
 
   void _showSetPinDialog() {
@@ -61,7 +143,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                 await AuthService.instance.savePin(_pinController.text);
                 await AuthService.instance.setPasscodeEnabled(true);
                 setState(() => _isPasscodeEnabled = true);
-                if (mounted) Navigator.pop(context);
+                if (context.mounted) Navigator.pop(context);
               }
             },
             child: const Text('Confirm', style: TextStyle(color: Colors.white)),
@@ -96,8 +178,13 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                     if (val) {
                       _showSetPinDialog();
                     } else {
-                      await AuthService.instance.setPasscodeEnabled(false);
-                      setState(() => _isPasscodeEnabled = false);
+                      final verified = await _verifyBeforeDisable();
+                      if (verified) {
+                        await AuthService.instance.setPasscodeEnabled(false);
+                        if (mounted) {
+                          setState(() => _isPasscodeEnabled = false);
+                        }
+                      }
                     }
                   },
                 ),
