@@ -9,6 +9,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/services/google_drive_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/glass_widgets.dart';
 import '../../accounts/providers/account_provider.dart';
 import '../../transactions/providers/transaction_provider.dart';
 
@@ -33,11 +34,13 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
 
   Future<void> _loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _autoSyncEnabled = prefs.getBool(AppConstants.prefAutoSyncEnabled) ?? false;
-      _syncFrequency = prefs.getString(AppConstants.prefAutoSyncFrequency) ?? 'daily';
-      _lastSyncTime = prefs.getString(AppConstants.prefLastSyncTime);
-    });
+    if (mounted) {
+      setState(() {
+        _autoSyncEnabled = prefs.getBool(AppConstants.prefAutoSyncEnabled) ?? false;
+        _syncFrequency = prefs.getString(AppConstants.prefAutoSyncFrequency) ?? 'daily';
+        _lastSyncTime = prefs.getString(AppConstants.prefLastSyncTime);
+      });
+    }
   }
 
   Future<void> _toggleAutoSync(bool val) async {
@@ -59,13 +62,14 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
         );
       }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   Future<void> _importLocalBackup() async {
     final result = await FilePicker.platform.pickFiles();
     if (result == null || result.files.single.path == null) return;
+    if (!mounted) return;
 
     final confirm = await showDialog<bool>(
       context: context,
@@ -112,7 +116,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
         );
       }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -133,7 +137,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
         }
       }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -170,9 +174,11 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
         if (success) {
           await ref.read(accountsProvider.notifier).loadAccounts();
           await ref.read(transactionsProvider.notifier).loadTransactions();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Database restored from Google Drive!')),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Database restored from Google Drive!')),
+            );
+          }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('No valid backup found in Drive AppData folder.')),
@@ -180,7 +186,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
         }
       }
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -192,30 +198,28 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
       backgroundColor: AppColors.darkBackground,
       appBar: AppBar(title: const Text('Backup & Cloud Sync')),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.expense))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.accentSky))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 // Google Drive Section
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.darkCard,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.darkBorder),
-                  ),
+                GlassCard(
+                  padding: const EdgeInsets.all(18),
+                  borderRadius: 20,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(8),
+                            width: 42,
+                            height: 42,
                             decoration: BoxDecoration(
-                              color: AppColors.income.withOpacity(0.18),
-                              borderRadius: BorderRadius.circular(10),
+                              color: AppColors.accentSky.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.accentSky.withOpacity(0.28)),
                             ),
-                            child: const Icon(Icons.cloud_sync_rounded, color: AppColors.income, size: 24),
+                            child: const Icon(Icons.cloud_sync_rounded, color: AppColors.accentSky, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -223,13 +227,14 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Google Drive Cloud Sync',
+                                  'Google Drive AppData Sync',
                                   style: TextStyle(
                                     color: AppColors.textPrimaryDark,
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   googleUser != null ? googleUser.email : 'Not signed in',
                                   style: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
@@ -240,9 +245,9 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           if (googleUser == null)
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.income,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                backgroundColor: AppColors.accentSky,
+                                foregroundColor: const Color(0xFF060911),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
                               onPressed: () async {
                                 setState(() => _isLoading = true);
@@ -268,7 +273,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                                   if (mounted) setState(() => _isLoading = false);
                                 }
                               },
-                              child: const Text('Sign In'),
+                              child: const Text('Sign In', style: TextStyle(fontWeight: FontWeight.w700)),
                             )
                           else
                             IconButton(
@@ -281,16 +286,16 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const Divider(color: AppColors.darkDivider),
+                      const Divider(color: AppColors.darkDivider, height: 1),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Auto-Sync Backup', style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 13.5)),
-                        subtitle: const Text('Automatically sync database to Google Drive', style: TextStyle(color: AppColors.textMutedDark, fontSize: 11)),
+                        title: const Text('Auto-Sync Backup', style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 14, fontWeight: FontWeight.w600)),
+                        subtitle: const Text('Automatically sync database to Google Drive', style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5)),
                         value: _autoSyncEnabled,
-                        activeColor: AppColors.income,
+                        activeColor: AppColors.accentSky,
                         onChanged: _toggleAutoSync,
                       ),
-                      if (_autoSyncEnabled) ...[
+                      if (_autoSyncEnabled)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -299,7 +304,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                               value: _syncFrequency,
                               dropdownColor: AppColors.darkCardElevated,
                               underline: const SizedBox(),
-                              style: const TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w700),
+                              style: const TextStyle(color: AppColors.accentSky, fontWeight: FontWeight.w700),
                               items: const [
                                 DropdownMenuItem(value: 'daily', child: Text('Daily')),
                                 DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
@@ -314,9 +319,8 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                             ),
                           ],
                         ),
-                      ],
                       if (_lastSyncTime != null) ...[
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         Text(
                           'Last Synced: ${_lastSyncTime!.substring(0, 16).replaceAll("T", " ")}',
                           style: const TextStyle(color: AppColors.textMutedDark, fontSize: 11),
@@ -328,11 +332,11 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppColors.income),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                side: BorderSide(color: AppColors.accentSky.withOpacity(0.5)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
-                              icon: const Icon(Icons.cloud_upload_rounded, color: AppColors.income, size: 18),
-                              label: const Text('Sync Now', style: TextStyle(color: AppColors.income)),
+                              icon: const Icon(Icons.cloud_upload_rounded, color: AppColors.accentSky, size: 18),
+                              label: const Text('Sync Now', style: TextStyle(color: AppColors.accentSky, fontWeight: FontWeight.w700)),
                               onPressed: _syncToGoogleDrive,
                             ),
                           ),
@@ -340,8 +344,8 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppColors.darkBorder),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                side: BorderSide(color: Colors.white.withOpacity(0.16)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
                               icon: const Icon(Icons.cloud_download_rounded, color: AppColors.textSecondaryDark, size: 18),
                               label: const Text('Restore', style: TextStyle(color: AppColors.textSecondaryDark)),
@@ -356,47 +360,59 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                 const SizedBox(height: 16),
 
                 // Local SQLite Backup Section
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.darkCard,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.darkBorder),
-                  ),
+                GlassCard(
+                  padding: const EdgeInsets.all(18),
+                  borderRadius: 20,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.folder_zip_rounded, color: AppColors.expense, size: 22),
-                          SizedBox(width: 10),
-                          Text(
-                            'Local SQLite Database Backup',
-                            style: TextStyle(
-                              color: AppColors.textPrimaryDark,
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: AppColors.accentPink.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppColors.accentPink.withOpacity(0.28)),
+                            ),
+                            child: const Icon(Icons.folder_zip_rounded, color: AppColors.accentPink, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Local SQLite Database Backup',
+                                  style: TextStyle(
+                                    color: AppColors.textPrimaryDark,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Offline export & import of your ledger file',
+                                  style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Export the exact SQLite database file for full offline safety, or import a previously exported database.',
-                        style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
-                      ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       Row(
                         children: [
                           Expanded(
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.expense,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                backgroundColor: AppColors.accentPink,
+                                foregroundColor: const Color(0xFF060911),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
                               icon: const Icon(Icons.download_rounded, size: 18),
-                              label: const Text('Export DB'),
+                              label: const Text('Export DB', style: TextStyle(fontWeight: FontWeight.w700)),
                               onPressed: _exportLocalBackup,
                             ),
                           ),
@@ -404,8 +420,8 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: AppColors.darkBorder),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                side: BorderSide(color: Colors.white.withOpacity(0.16)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                               ),
                               icon: const Icon(Icons.upload_rounded, color: AppColors.textPrimaryDark, size: 18),
                               label: const Text('Import DB', style: TextStyle(color: AppColors.textPrimaryDark)),

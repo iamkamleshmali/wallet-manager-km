@@ -26,6 +26,15 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
     _expression = widget.initialValue == '0' ? '' : widget.initialValue;
   }
 
+  @override
+  void didUpdateWidget(covariant AmountCalculatorKeypad oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialValue != oldWidget.initialValue &&
+        widget.initialValue != (_expression.isEmpty ? '0' : _expression)) {
+      _expression = widget.initialValue == '0' ? '' : widget.initialValue;
+    }
+  }
+
   void _onKeyPress(String key) {
     setState(() {
       if (key == 'C') {
@@ -52,14 +61,12 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
         if (_expression.isEmpty) {
           _expression = '0.';
         } else {
-          // Check if current number segment already has a dot
           final segments = _expression.split(RegExp(r'[\+\-\×\÷]'));
           if (!segments.last.contains('.')) {
             _expression += '.';
           }
         }
       } else {
-        // Digit pressed
         if (_expression == '0') {
           _expression = key;
         } else {
@@ -74,9 +81,7 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
   void _evaluate() {
     if (_expression.isEmpty) return;
     try {
-      // Simple parser for +, -, ×, ÷
       String exp = _expression.replaceAll('×', '*').replaceAll('÷', '/');
-      // Evaluate tokens sequentially
       final parts = RegExp(r'(\d+(\.\d+)?|[\+\-\*/])').allMatches(exp).map((m) => m.group(0)!).toList();
       if (parts.isEmpty) return;
 
@@ -107,9 +112,11 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.darkCard,
-        border: Border(top: BorderSide(color: AppColors.darkBorder, width: 1)),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.04),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withOpacity(0.10)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -160,20 +167,30 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
         ),
         Expanded(
           flex: 2,
-          child: Container(
-            height: 54,
-            margin: const EdgeInsets.all(4),
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.expense,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-              onPressed: () => _onKeyPress('OK'),
-              child: const Text(
-                '✓ OK',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          child: Padding(
+            padding: const EdgeInsets.all(3),
+            child: Material(
+              color: AppColors.accentSky.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: () => _onKeyPress('OK'),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.accentSky.withOpacity(0.42)),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'Done',
+                    style: TextStyle(
+                      color: AppColors.accentSky,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -198,23 +215,35 @@ class _KeyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 52,
-      margin: const EdgeInsets.all(3),
+    return Padding(
+      padding: const EdgeInsets.all(3),
       child: Material(
-        color: isOperator ? AppColors.darkCardElevated : AppColors.darkBackground,
-        borderRadius: BorderRadius.circular(10),
+        color: isOperator
+            ? AppColors.accentIndigo.withOpacity(0.14)
+            : Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(14),
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(10),
-          child: Center(
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isOperator
+                    ? AppColors.accentIndigo.withOpacity(0.28)
+                    : Colors.white.withOpacity(0.08),
+              ),
+            ),
+            alignment: Alignment.center,
             child: Text(
               text,
               style: TextStyle(
                 color: textColor ??
-                    (isOperator ? AppColors.expenseLight : AppColors.textPrimaryDark),
-                fontSize: 18,
+                    (isOperator ? AppColors.accentIndigo : AppColors.textPrimaryDark),
+                fontSize: 17,
                 fontWeight: isOperator ? FontWeight.w700 : FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),

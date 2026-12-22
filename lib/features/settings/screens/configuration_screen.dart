@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/glass_widgets.dart';
 
 class ConfigurationScreen extends ConsumerStatefulWidget {
   const ConfigurationScreen({super.key});
@@ -49,7 +49,7 @@ class _ConfigurationScreenState extends ConsumerState<ConfigurationScreen> {
         return Theme(
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.dark(
-              primary: AppColors.expense,
+              primary: AppColors.accentSky,
               surface: AppColors.darkCard,
               onSurface: AppColors.textPrimaryDark,
             ),
@@ -85,64 +85,89 @@ class _ConfigurationScreenState extends ConsumerState<ConfigurationScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           const Text(
-            'Currency Symbol',
+            'Currency',
             style: TextStyle(
               color: AppColors.textSecondaryDark,
-              fontSize: 13,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.darkCard,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.darkBorder),
-            ),
-            child: ListTile(
-              leading: const Text(
-                '₹',
-                style: TextStyle(
-                  color: AppColors.textPrimaryDark,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
+          GlassCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            borderRadius: 20,
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSky.withOpacity(0.16),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.accentSky.withOpacity(0.28)),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    '₹',
+                    style: TextStyle(
+                      color: AppColors.accentSky,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
-              title: const Text(
-                'Indian Rupee (INR)',
-                style: TextStyle(
-                  color: AppColors.textPrimaryDark,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Indian Rupee (INR)',
+                        style: TextStyle(
+                          color: AppColors.textPrimaryDark,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Wallet Manager operates strictly in Indian Rupees (₹)',
+                        style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              subtitle: const Text(
-                'Wallet Manager is strictly tailored for Indian Rupees (₹)',
-                style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11),
-              ),
-              trailing: const Icon(Icons.check_circle_rounded, color: AppColors.expense),
+                const Icon(Icons.check_circle_rounded, color: AppColors.accentSky, size: 22),
+              ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           const Text(
             'Daily Evening Reminder',
             style: TextStyle(
               color: AppColors.textSecondaryDark,
-              fontSize: 13,
+              fontSize: 12.5,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.darkCard,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.darkBorder),
-            ),
+          GlassCard(
+            padding: EdgeInsets.zero,
+            borderRadius: 20,
             child: Column(
               children: [
                 SwitchListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  secondary: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentPink.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.accentPink.withOpacity(0.28)),
+                    ),
+                    child: const Icon(Icons.notifications_active_rounded, color: AppColors.accentPink, size: 20),
+                  ),
                   title: const Text(
                     'Daily Transaction Reminder',
                     style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 14, fontWeight: FontWeight.w600),
@@ -152,57 +177,61 @@ class _ConfigurationScreenState extends ConsumerState<ConfigurationScreen> {
                     style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
                   ),
                   value: _reminderEnabled,
-                  activeColor: AppColors.expense,
+                  activeColor: AppColors.accentSky,
                   onChanged: _toggleReminder,
                 ),
                 if (_reminderEnabled) ...[
                   const Divider(color: AppColors.darkDivider, height: 1),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-                    leading: const Icon(Icons.access_time_rounded, color: AppColors.expense, size: 22),
-                    title: const Text(
-                      'Reminder Time',
-                      style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 13.5),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _formatTime(_reminderHour, _reminderMinute),
-                          style: const TextStyle(
-                            color: AppColors.expense,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppColors.textSecondaryDark),
-                      ],
-                    ),
+                  InkWell(
                     onTap: _pickReminderTime,
+                    borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppColors.accentIndigo.withOpacity(0.16),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.accentIndigo.withOpacity(0.28)),
+                            ),
+                            child: const Icon(Icons.access_time_rounded, color: AppColors.accentIndigo, size: 20),
+                          ),
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Text(
+                              'Reminder Time',
+                              style: TextStyle(
+                                color: AppColors.textPrimaryDark,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentSky.withOpacity(0.14),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.accentSky.withOpacity(0.32)),
+                            ),
+                            child: Text(
+                              _formatTime(_reminderHour, _reminderMinute),
+                              style: const TextStyle(
+                                color: AppColors.accentSky,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.darkCard,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.darkBorder),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.info_outline_rounded, color: AppColors.textSecondaryDark, size: 20),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'All transactions, accounts, balance sheets, and statistics operate in ₹ INR.',
-                    style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
-                  ),
-                ),
               ],
             ),
           ),

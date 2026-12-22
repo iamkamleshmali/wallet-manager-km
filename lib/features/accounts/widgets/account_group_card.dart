@@ -24,6 +24,19 @@ class AccountGroupCard extends StatefulWidget {
 class _AccountGroupCardState extends State<AccountGroupCard> {
   bool _isExpanded = true;
 
+  List<Color> _groupGradient(AccountGroup group) {
+    switch (group) {
+      case AccountGroup.cash:
+        return [const Color(0x2834D399), const Color(0x1438BDF8)];
+      case AccountGroup.accounts:
+        return [const Color(0x2838BDF8), const Color(0x14818CF8)];
+      case AccountGroup.cards:
+        return [const Color(0x28F472B6), const Color(0x14818CF8)];
+      case AccountGroup.investments:
+        return [const Color(0x28818CF8), const Color(0x14F472B6)];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (widget.accounts.isEmpty) return const SizedBox();
@@ -35,31 +48,40 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
 
     final isLiability = widget.group.isLiability;
     final totalColor = isLiability ? AppColors.liability : AppColors.asset;
+    final grad = _groupGradient(widget.group);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: AppColors.darkCard,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.darkBorder),
+        color: Colors.white.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withOpacity(0.12), width: 1),
       ),
       child: Column(
         children: [
-          // Header / Accordion trigger
+          // Section Header
           InkWell(
             onTap: () => setState(() => _isExpanded = !_isExpanded),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(24),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
               child: Row(
                 children: [
-                  Icon(widget.group.iconData, color: AppColors.textSecondaryDark, size: 20),
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: totalColor.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(widget.group.iconData, color: totalColor, size: 17),
+                  ),
                   const SizedBox(width: 10),
                   Text(
                     widget.group.displayName,
                     style: const TextStyle(
                       color: AppColors.textPrimaryDark,
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -68,12 +90,12 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
                     CurrencyFormatter.format(groupTotal),
                     style: TextStyle(
                       color: totalColor,
-                      fontSize: 14,
+                      fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      fontFamily: 'Sora',
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Icon(
                     _isExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
                     color: AppColors.textSecondaryDark,
@@ -84,65 +106,107 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
             ),
           ),
 
-          // Collapsible account rows
-          if (_isExpanded) ...[
-            const Divider(color: AppColors.darkDivider),
-            ...widget.accounts.map((acc) {
-              return InkWell(
-                onTap: () => widget.onAdjustBalance(acc),
-                onLongPress: () => widget.onEditAccount(acc),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: Color(acc.colorValue).withOpacity(0.18),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
-                          color: Color(acc.colorValue),
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              acc.name,
-                              style: const TextStyle(
-                                color: AppColors.textPrimaryDark,
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
+          // Layered Frosted Glass Wallet Cards
+          if (_isExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Column(
+                children: widget.accounts.map((acc) {
+                  final accColor = Color(acc.colorValue);
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => widget.onAdjustBalance(acc),
+                        onLongPress: () => widget.onEditAccount(acc),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: grad,
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: accColor.withOpacity(0.20),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: accColor.withOpacity(0.35)),
+                                ),
+                                child: Icon(
+                                  IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                  color: accColor,
+                                  size: 20,
+                                ),
                               ),
-                            ),
-                            const Text(
-                              'Tap to adjust balance',
-                              style: TextStyle(color: AppColors.textMutedDark, fontSize: 10.5),
-                            ),
-                          ],
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      acc.name,
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimaryDark,
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${widget.group.displayName} • Tap to adjust',
+                                      style: const TextStyle(
+                                        color: AppColors.textSecondaryDark,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    CurrencyFormatter.format(acc.balance),
+                                    style: TextStyle(
+                                      color: acc.balance < 0 ? AppColors.expense : AppColors.textPrimaryDark,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  GestureDetector(
+                                    onTap: () => widget.onEditAccount(acc),
+                                    child: Text(
+                                      'Edit',
+                                      style: TextStyle(
+                                        color: AppColors.accentSky.withOpacity(0.9),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      Text(
-                        CurrencyFormatter.format(acc.balance),
-                        style: TextStyle(
-                          color: acc.balance < 0 ? AppColors.expense : AppColors.textPrimaryDark,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Sora',
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
         ],
       ),
     );

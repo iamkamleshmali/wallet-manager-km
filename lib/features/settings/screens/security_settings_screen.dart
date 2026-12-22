@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/glass_widgets.dart';
 
 class SecuritySettingsScreen extends StatefulWidget {
   const SecuritySettingsScreen({super.key});
@@ -90,7 +91,10 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
               child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondaryDark)),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.accentSky,
+                foregroundColor: const Color(0xFF060911),
+              ),
               onPressed: () async {
                 if (verifyController.text.length == 4) {
                   final ok = await AuthService.instance.verifyPin(verifyController.text);
@@ -104,7 +108,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                   }
                 }
               },
-              child: const Text('Verify', style: TextStyle(color: Colors.white)),
+              child: const Text('Verify', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -137,7 +141,10 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
             child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondaryDark)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.accentSky,
+              foregroundColor: const Color(0xFF060911),
+            ),
             onPressed: () async {
               if (_pinController.text.length == 4) {
                 await AuthService.instance.savePin(_pinController.text);
@@ -146,7 +153,7 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                 if (context.mounted) Navigator.pop(context);
               }
             },
-            child: const Text('Confirm', style: TextStyle(color: Colors.white)),
+            child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -161,19 +168,26 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.darkCard,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.darkBorder),
-            ),
+          GlassCard(
+            padding: EdgeInsets.zero,
+            borderRadius: 20,
             child: Column(
               children: [
                 SwitchListTile(
+                  secondary: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.accentPink.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.accentPink.withOpacity(0.28)),
+                    ),
+                    child: const Icon(Icons.lock_rounded, color: AppColors.accentPink, size: 20),
+                  ),
                   title: const Text('Passcode Protection', style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600)),
                   subtitle: const Text('Require 4-digit PIN to open app', style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12)),
                   value: _isPasscodeEnabled,
-                  activeColor: AppColors.expense,
+                  activeColor: AppColors.accentSky,
                   onChanged: (val) async {
                     if (val) {
                       _showSetPinDialog();
@@ -189,22 +203,42 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                   },
                 ),
                 if (_isPasscodeEnabled) ...[
-                  const Divider(color: AppColors.darkDivider),
+                  const Divider(color: AppColors.darkDivider, height: 1),
                   ListTile(
-                    title: const Text('Change Passcode', style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 14)),
-                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondaryDark),
+                    leading: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: AppColors.accentIndigo.withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.accentIndigo.withOpacity(0.28)),
+                      ),
+                      child: const Icon(Icons.password_rounded, color: AppColors.accentIndigo, size: 20),
+                    ),
+                    title: const Text('Change Passcode', style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 14, fontWeight: FontWeight.w600)),
+                    trailing: const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMutedDark),
                     onTap: _showSetPinDialog,
                   ),
                 ],
-                const Divider(color: AppColors.darkDivider),
+                const Divider(color: AppColors.darkDivider, height: 1),
                 SwitchListTile(
+                  secondary: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppColors.netWorth.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.netWorth.withOpacity(0.28)),
+                    ),
+                    child: const Icon(Icons.fingerprint_rounded, color: AppColors.netWorth, size: 20),
+                  ),
                   title: const Text('Biometric Authentication', style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600)),
                   subtitle: Text(
                     _hasBiometrics ? 'Use Fingerprint or Face ID' : 'Biometrics not available on this device',
                     style: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
                   ),
                   value: _isBiometricEnabled && _hasBiometrics,
-                  activeColor: AppColors.income,
+                  activeColor: AppColors.netWorth,
                   onChanged: _hasBiometrics
                       ? (val) async {
                           if (val) {

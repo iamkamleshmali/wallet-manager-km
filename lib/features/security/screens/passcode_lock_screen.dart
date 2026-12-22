@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/glass_widgets.dart';
 
 class PasscodeLockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
@@ -82,23 +83,26 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
         child: Column(
           children: [
             const Spacer(),
-            Container(
-              width: 70,
-              height: 70,
-              decoration: BoxDecoration(
-                color: AppColors.darkCard,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.darkBorder),
+            AmbientMeshGlow(
+              child: GlassCard(
+                enableBlur: true,
+                padding: const EdgeInsets.all(20),
+                borderRadius: 40,
+                child: const Icon(
+                  Icons.lock_rounded,
+                  color: AppColors.accentSky,
+                  size: 32,
+                ),
               ),
-              child: const Icon(Icons.lock_rounded, color: AppColors.expense, size: 32),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             const Text(
               'Enter Passcode',
               style: TextStyle(
                 color: AppColors.textPrimaryDark,
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.4,
               ),
             ),
             const SizedBox(height: 6),
@@ -111,29 +115,39 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
             ),
             const SizedBox(height: 28),
 
-            // PIN Dots Indicator
+            // Glowing Frosted Glass Dot Indicators
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: List.generate(4, (index) {
                 final isFilled = index < _enteredPin.length;
-                return Container(
+                final dotColor = _isError ? AppColors.expense : AppColors.accentSky;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
                   width: 16,
                   height: 16,
                   margin: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isFilled ? AppColors.expense : Colors.transparent,
+                    color: isFilled ? dotColor : Colors.white.withOpacity(0.06),
                     border: Border.all(
-                      color: isFilled ? AppColors.expense : AppColors.darkBorder,
-                      width: 2,
+                      color: isFilled ? dotColor : Colors.white.withOpacity(0.18),
+                      width: 1.5,
                     ),
+                    boxShadow: isFilled
+                        ? [
+                            BoxShadow(
+                              color: dotColor.withOpacity(0.45),
+                              blurRadius: 10,
+                            ),
+                          ]
+                        : null,
                   ),
                 );
               }),
             ),
             const Spacer(),
 
-            // Keypad
+            // Circular Translucent Glass Number Keys
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
               child: Column(
@@ -147,18 +161,46 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Biometric button
                       _canUseBiometrics
-                          ? IconButton(
-                              icon: const Icon(Icons.fingerprint_rounded, size: 32, color: AppColors.income),
-                              onPressed: _tryBiometrics,
+                          ? Material(
+                              color: AppColors.netWorth.withOpacity(0.14),
+                              shape: const CircleBorder(),
+                              child: InkWell(
+                                customBorder: const CircleBorder(),
+                                onTap: _tryBiometrics,
+                                child: Container(
+                                  width: 72,
+                                  height: 72,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: AppColors.netWorth.withOpacity(0.35)),
+                                  ),
+                                  child: const Icon(
+                                    Icons.fingerprint_rounded,
+                                    size: 32,
+                                    color: AppColors.netWorth,
+                                  ),
+                                ),
+                              ),
                             )
-                          : const SizedBox(width: 48, height: 48),
+                          : const SizedBox(width: 72, height: 72),
                       _buildKeyButton('0'),
-                      // Delete button
-                      IconButton(
-                        icon: const Icon(Icons.backspace_rounded, size: 28, color: AppColors.textSecondaryDark),
-                        onPressed: _onDelete,
+                      Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _onDelete,
+                          child: const SizedBox(
+                            width: 72,
+                            height: 72,
+                            child: Icon(
+                              Icons.backspace_outlined,
+                              size: 26,
+                              color: AppColors.textSecondaryDark,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -180,25 +222,29 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
   }
 
   Widget _buildKeyButton(String key) {
-    return InkWell(
-      onTap: () => _onKeyPress(key),
-      borderRadius: BorderRadius.circular(36),
-      child: Container(
-        width: 72,
-        height: 72,
-        decoration: BoxDecoration(
-          color: AppColors.darkCard,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.darkBorder),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          key,
-          style: const TextStyle(
-            color: AppColors.textPrimaryDark,
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'Sora',
+    return Material(
+      color: Colors.white.withOpacity(0.06),
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: () => _onKeyPress(key),
+        customBorder: const CircleBorder(),
+        splashColor: AppColors.accentSky.withOpacity(0.20),
+        child: Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withOpacity(0.12), width: 1),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            key,
+            style: const TextStyle(
+              color: AppColors.textPrimaryDark,
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
         ),
       ),

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -38,42 +37,48 @@ class TransactionItemTile extends StatelessWidget {
         break;
     }
 
-    final categoryColor = Color(transaction.categoryColorValue ?? 0xFF2E86DE);
+    final categoryColor = Color(transaction.categoryColorValue ?? 0xFF38BDF8);
     final iconData = transaction.categoryIconCodePoint != null
         ? IconData(transaction.categoryIconCodePoint!, fontFamily: 'MaterialIcons')
         : (transaction.type == TransactionType.transfer
             ? Icons.swap_horiz_rounded
             : Icons.receipt_rounded);
 
+    final badgeColor = transaction.type == TransactionType.transfer
+        ? AppColors.transfer
+        : categoryColor;
+
+    final hasNote = transaction.note != null && transaction.note!.trim().isNotEmpty;
+    final primaryTitle = transaction.type == TransactionType.transfer
+        ? (hasNote ? transaction.note!.trim() : 'Account Transfer')
+        : (hasNote ? transaction.note!.trim() : (transaction.categoryName ?? 'Uncategorized'));
+
+    final accountLabel = transaction.type == TransactionType.transfer
+        ? '${transaction.accountName ?? "Account"} → ${transaction.toAccountName ?? "Account"}'
+        : (transaction.accountName ?? 'Account');
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Category Icon Badge
+            // Soft Tinted Category Icon Badge
             Container(
-              width: 38,
-              height: 38,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: transaction.type == TransactionType.transfer
-                    ? AppColors.transfer.withOpacity(0.18)
-                    : categoryColor.withOpacity(0.18),
-                borderRadius: BorderRadius.circular(12),
+                color: badgeColor.withOpacity(0.16),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: badgeColor.withOpacity(0.28), width: 1),
               ),
-              child: Icon(
-                iconData,
-                color: transaction.type == TransactionType.transfer
-                    ? AppColors.transfer
-                    : categoryColor,
-                size: 20,
-              ),
+              child: Icon(iconData, color: badgeColor, size: 20),
             ),
             const SizedBox(width: 12),
 
-            // Category & Account/Note Info
+            // Title + Account Tag Pill
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,12 +88,10 @@ class TransactionItemTile extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          transaction.type == TransactionType.transfer
-                              ? 'Transfer'
-                              : (transaction.categoryName ?? 'Uncategorized'),
+                          primaryTitle,
                           style: const TextStyle(
                             color: AppColors.textPrimaryDark,
-                            fontSize: 13.5,
+                            fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
@@ -99,54 +102,69 @@ class TransactionItemTile extends StatelessWidget {
                         const SizedBox(width: 6),
                         const Icon(
                           Icons.receipt_long_rounded,
-                          size: 14,
-                          color: AppColors.textSecondaryDark,
+                          size: 13,
+                          color: AppColors.accentSky,
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _buildSubtitle(),
-                    style: const TextStyle(
-                      color: AppColors.textSecondaryDark,
-                      fontSize: 11.5,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.06),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.white.withOpacity(0.10)),
+                        ),
+                        child: Text(
+                          accountLabel,
+                          style: const TextStyle(
+                            color: AppColors.textSecondaryDark,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (hasNote && transaction.type != TransactionType.transfer && transaction.categoryName != null) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            transaction.categoryName!,
+                            style: const TextStyle(
+                              color: AppColors.textMutedDark,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
 
-            // Amount
+            // Tabular Right-Aligned Amount
             Text(
               '$sign${CurrencyFormatter.format(transaction.amount, symbol: currency)}',
               style: TextStyle(
                 color: amountColor,
-                fontSize: 14,
+                fontSize: 14.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _buildSubtitle() {
-    final buffer = StringBuffer();
-    if (transaction.type == TransactionType.transfer) {
-      buffer.write('${transaction.accountName ?? "Account"} → ${transaction.toAccountName ?? "Account"}');
-    } else {
-      buffer.write(transaction.accountName ?? 'Account');
-    }
-
-    if (transaction.note != null && transaction.note!.trim().isNotEmpty) {
-      buffer.write(' • ${transaction.note!.trim()}');
-    }
-    return buffer.toString();
   }
 }

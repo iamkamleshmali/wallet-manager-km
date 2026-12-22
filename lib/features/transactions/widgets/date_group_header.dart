@@ -17,81 +17,80 @@ class DateGroupHeader extends StatelessWidget {
     this.currency = '₹',
   });
 
+  String _friendlyDateLabel(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(d.year, d.month, d.day);
+    final diff = today.difference(target).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    return DateFormatters.formatDateWithDay(d);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isSun = DateFormatters.isSunday(date);
-    final isSat = DateFormatters.isSaturday(date);
-
-    Color badgeBg = AppColors.darkCardElevated;
-    Color badgeText = AppColors.textSecondaryDark;
-
-    if (isSun) {
-      badgeBg = AppColors.expense.withOpacity(0.18);
-      badgeText = AppColors.expenseLight;
-    } else if (isSat) {
-      badgeBg = AppColors.income.withOpacity(0.18);
-      badgeText = AppColors.incomeLight;
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 6),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Colors.white.withOpacity(0.08), width: 1),
+        ),
+      ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Left: Day number & Weekday badge
           Row(
             children: [
               Text(
-                DateFormatters.formatDay(date),
+                _friendlyDateLabel(date),
                 style: const TextStyle(
                   color: AppColors.textPrimaryDark,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
                 ),
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(6),
+                  color: Colors.white.withOpacity(0.06),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   DateFormatters.formatWeekday(date),
-                  style: TextStyle(
-                    color: badgeText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  style: const TextStyle(
+                    color: AppColors.textSecondaryDark,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-
-          // Right: Day-Total Income (Blue) & Day-Total Expense (Red)
           Row(
             children: [
               if (dayIncome > 0)
                 Padding(
                   padding: const EdgeInsets.only(right: 10),
                   child: Text(
-                    CurrencyFormatter.format(dayIncome, symbol: currency),
+                    '+${CurrencyFormatter.format(dayIncome, symbol: currency)}',
                     style: const TextStyle(
                       color: AppColors.income,
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
               if (dayExpense > 0)
                 Text(
-                  CurrencyFormatter.format(dayExpense, symbol: currency),
+                  '-${CurrencyFormatter.format(dayExpense, symbol: currency)}',
                   style: const TextStyle(
                     color: AppColors.expense,
-                    fontSize: 12.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
             ],
