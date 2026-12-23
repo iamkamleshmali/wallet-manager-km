@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
@@ -105,6 +106,25 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
     super.dispose();
   }
 
+  void _addPresetAmount(int add) {
+    HapticFeedback.lightImpact();
+    final current = double.tryParse(_amountString) ?? 0.0;
+    final next = current + add;
+    setState(() {
+      _amountString = next % 1 == 0 ? next.toInt().toString() : next.toStringAsFixed(2);
+    });
+  }
+
+  String _dateChipLabel(DateTime dt) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final target = DateTime(dt.year, dt.month, dt.day);
+    final diff = today.difference(target).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    return DateFormatters.formatDateWithDay(dt);
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     try {
       final picked = await _picker.pickImage(
@@ -114,13 +134,9 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
         imageQuality: 85,
       );
       if (picked != null) {
-        setState(() {
-          _attachedPhotoPath = picked.path;
-        });
+        setState(() => _attachedPhotoPath = picked.path);
       }
-    } catch (_) {
-      // Handle camera/gallery permission denial gracefully
-    }
+    } catch (_) {}
   }
 
   void _showImageSourcePicker() {
@@ -243,6 +259,7 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
     }
 
     try {
+      HapticFeedback.mediumImpact();
       if (_isEditing) {
         final old = widget.transactionToEdit!;
         final updated = old.copyWith(
@@ -358,131 +375,73 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
             ),
             child: SafeArea(
               top: false,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Drag Handle + Optional Delete Button
-                    Row(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Drag Handle
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.20),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+
+                  // Header Row: Segmented Pill Toggle + Close (×) / Delete
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 12, 4),
+                    child: Row(
                       children: [
-                        const SizedBox(width: 36),
-                        Expanded(
-                          child: Center(
-                            child: Container(
-                              width: 40,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.20),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                            ),
-                          ),
-                        ),
                         if (_isEditing)
                           IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.expense, size: 22),
+                            icon: const Icon(Icons.delete_outline_rounded, color: AppColors.expense, size: 20),
                             onPressed: _deleteTransaction,
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                           )
                         else
                           const SizedBox(width: 36),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Segmented Pill Toggle: Expense | Income | Transfer
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.06),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white.withOpacity(0.12)),
-                      ),
-                      child: Row(
-                        children: TransactionType.values.map((t) {
-                          final selected = _selectedType == t;
-                          final color = _typeAccentColor(t);
-                          return Expanded(
-                            child: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _selectedType = t;
-                                  final matched = allCats.where((c) => c.type.name == t.name).toList();
-                                  _selectedCategoryId = matched.isNotEmpty ? matched.first.id : null;
-                                });
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                decoration: BoxDecoration(
-                                  color: selected ? color.withOpacity(0.18) : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: selected
-                                      ? Border.all(color: color.withOpacity(0.45))
-                                      : null,
-                                ),
-                                child: Text(
-                                  t.displayName,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: selected ? color : AppColors.textSecondaryDark,
-                                    fontSize: 13,
-                                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.06),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white.withOpacity(0.12)),
                             ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Oversized Clean Amount Display + Quick Presets
-                    GestureDetector(
-                      onTap: () => setState(() => _showKeypad = !_showKeypad),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.05),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(color: activeColor.withOpacity(0.32)),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              '₹ $_amountString',
-                              style: TextStyle(
-                                color: activeColor,
-                                fontSize: 38,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.0,
-                                fontFeatures: const [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: ['20', '50', '100', '500'].map((preset) {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Row(
+                              children: TransactionType.values.map((t) {
+                                final selected = _selectedType == t;
+                                final color = _typeAccentColor(t);
+                                return Expanded(
                                   child: GestureDetector(
-                                    onTap: () => setState(() => _amountString = preset),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() {
+                                        _selectedType = t;
+                                        final matched = allCats.where((c) => c.type.name == t.name).toList();
+                                        _selectedCategoryId = matched.isNotEmpty ? matched.first.id : null;
+                                      });
+                                    },
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 160),
+                                      padding: const EdgeInsets.symmetric(vertical: 7),
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withOpacity(0.06),
-                                        borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                        color: selected ? color.withOpacity(0.20) : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(16),
                                       ),
                                       child: Text(
-                                        '₹$preset',
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimaryDark,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          fontFeatures: [FontFeature.tabularFigures()],
+                                        t.displayName,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: selected ? color : AppColors.textSecondaryDark,
+                                          fontSize: 12.5,
+                                          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                                         ),
                                       ),
                                     ),
@@ -490,331 +449,380 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                 );
                               }).toList(),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, color: AppColors.textSecondaryDark, size: 22),
+                          onPressed: () => Navigator.pop(context),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
+                  ),
 
-                    // Account Horizontal Pills
-                    const Text(
-                      'Account',
-                      style: TextStyle(
-                        color: AppColors.textSecondaryDark,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 40,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: accounts.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final acc = accounts[index];
-                          final isSelected = _selectedAccountId == acc.id;
-                          final accColor = Color(acc.colorValue);
-                          return GestureDetector(
-                            onTap: () => setState(() => _selectedAccountId = acc.id),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              decoration: BoxDecoration(
-                                color: isSelected
-                                    ? AppColors.accentSky.withOpacity(0.16)
-                                    : Colors.white.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? AppColors.accentSky.withOpacity(0.45)
-                                      : Colors.white.withOpacity(0.10),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 10,
-                                    backgroundColor: accColor.withOpacity(0.22),
-                                    child: Icon(
-                                      IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
-                                      size: 12,
-                                      color: accColor,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    acc.name,
-                                    style: TextStyle(
-                                      color: isSelected ? AppColors.accentSky : AppColors.textPrimaryDark,
-                                      fontSize: 12.5,
-                                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-
-                    if (_selectedType == TransactionType.transfer) ...[
-                      const SizedBox(height: 12),
-                      const Text(
-                        'To Account',
-                        style: TextStyle(
-                          color: AppColors.textSecondaryDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 40,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: accounts.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (context, index) {
-                            final acc = accounts[index];
-                            final isSelected = _selectedToAccountId == acc.id;
-                            final accColor = Color(acc.colorValue);
-                            return GestureDetector(
-                              onTap: () => setState(() => _selectedToAccountId = acc.id),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? AppColors.transfer.withOpacity(0.18)
-                                      : Colors.white.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? AppColors.transfer.withOpacity(0.45)
-                                        : Colors.white.withOpacity(0.10),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 10,
-                                      backgroundColor: accColor.withOpacity(0.22),
-                                      child: Icon(
-                                        IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
-                                        size: 12,
-                                        color: accColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      acc.name,
-                                      style: TextStyle(
-                                        color: isSelected ? AppColors.transfer : AppColors.textPrimaryDark,
-                                        fontSize: 12.5,
-                                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ] else ...[
-                      const SizedBox(height: 12),
-                      const Text(
-                        'Category',
-                        style: TextStyle(
-                          color: AppColors.textSecondaryDark,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 40,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: categories.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
-                          itemBuilder: (context, index) {
-                            final cat = categories[index];
-                            final isSelected = _selectedCategoryId == cat.id;
-                            final catColor = Color(cat.colorValue);
-                            return GestureDetector(
-                              onTap: () => setState(() => _selectedCategoryId = cat.id),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? catColor.withOpacity(0.20)
-                                      : Colors.white.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? catColor.withOpacity(0.55)
-                                        : Colors.white.withOpacity(0.10),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 10,
-                                      backgroundColor: catColor.withOpacity(0.22),
-                                      child: Icon(
-                                        IconData(cat.iconCodePoint, fontFamily: 'MaterialIcons'),
-                                        size: 12,
-                                        color: catColor,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      cat.name,
-                                      style: TextStyle(
-                                        color: isSelected ? catColor : AppColors.textPrimaryDark,
-                                        fontSize: 12.5,
-                                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-
-                    // Date + Note + Receipt Row
-                    Row(
-                      children: [
-                        GestureDetector(
-                          onTap: _pickDateTime,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.06),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: Colors.white.withOpacity(0.12)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
+                  // Scrollable Body
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Hero Amount Zone (no cramped inner boxes)
+                          GestureDetector(
+                            onTap: () => setState(() => _showKeypad = !_showKeypad),
+                            child: Column(
                               children: [
-                                const Icon(Icons.calendar_today_rounded, size: 14, color: AppColors.accentSky),
-                                const SizedBox(width: 6),
                                 Text(
-                                  DateFormatters.formatDateWithDay(_selectedDateTime),
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimaryDark,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                  '₹ $_amountString',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: activeColor,
+                                    fontSize: 42,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -1.2,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
                                   ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [20, 50, 100, 500].map((preset) {
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: GestureDetector(
+                                        onTap: () => _addPresetAmount(preset),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withOpacity(0.06),
+                                            borderRadius: BorderRadius.circular(16),
+                                            border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                          ),
+                                          child: Text(
+                                            '+₹$preset',
+                                            style: const TextStyle(
+                                              color: AppColors.textPrimaryDark,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: [FontFeature.tabularFigures()],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: _noteController,
-                            onTap: () => setState(() => _showKeypad = false),
-                            style: const TextStyle(color: AppColors.textPrimaryDark, fontSize: 13),
-                            decoration: InputDecoration(
-                              hintText: 'Add a note...',
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                              isDense: true,
-                              filled: true,
-                              fillColor: Colors.white.withOpacity(0.06),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        GestureDetector(
-                          onTap: _showImageSourcePicker,
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: _attachedPhotoPath != null
-                                  ? AppColors.netWorth.withOpacity(0.16)
-                                  : Colors.white.withOpacity(0.06),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: _attachedPhotoPath != null
-                                    ? AppColors.netWorth.withOpacity(0.45)
-                                    : Colors.white.withOpacity(0.12),
-                              ),
-                            ),
-                            child: Icon(
-                              _attachedPhotoPath != null
-                                  ? Icons.check_circle_rounded
-                                  : Icons.camera_alt_outlined,
-                              size: 18,
-                              color: _attachedPhotoPath != null
-                                  ? AppColors.netWorth
-                                  : AppColors.textSecondaryDark,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(height: 16),
 
-                    if (_attachedPhotoPath != null) ...[
-                      const SizedBox(height: 10),
-                      Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.file(
-                              File(_attachedPhotoPath!),
-                              height: 76,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
-                          Positioned(
-                            top: 4,
-                            right: 4,
-                            child: GestureDetector(
-                              onTap: () => setState(() => _attachedPhotoPath = null),
-                              child: const CircleAvatar(
-                                radius: 12,
-                                backgroundColor: Colors.black54,
-                                child: Icon(Icons.close, size: 14, color: Colors.white),
+                          // Single-Row Category Picker (for Expense / Income)
+                          if (_selectedType != TransactionType.transfer) ...[
+                            SizedBox(
+                              height: 38,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: categories.length,
+                                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                                itemBuilder: (context, index) {
+                                  final cat = categories[index];
+                                  final isSelected = _selectedCategoryId == cat.id;
+                                  final catColor = Color(cat.colorValue);
+                                  return GestureDetector(
+                                    onTap: () => setState(() => _selectedCategoryId = cat.id),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? catColor.withOpacity(0.20)
+                                            : Colors.white.withOpacity(0.05),
+                                        borderRadius: BorderRadius.circular(19),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? catColor.withOpacity(0.55)
+                                              : Colors.white.withOpacity(0.10),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          CircleAvatar(
+                                            radius: 10,
+                                            backgroundColor: catColor.withOpacity(0.22),
+                                            child: Icon(
+                                              IconData(cat.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                              size: 12,
+                                              color: catColor,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            cat.name,
+                                            style: TextStyle(
+                                              color: isSelected ? catColor : AppColors.textPrimaryDark,
+                                              fontSize: 12.5,
+                                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
+                            const SizedBox(height: 10),
+                          ],
+
+                          // Single-Row Account Picker
+                          SizedBox(
+                            height: 36,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: accounts.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 8),
+                              itemBuilder: (context, index) {
+                                final acc = accounts[index];
+                                final isSelected = _selectedAccountId == acc.id;
+                                final accColor = Color(acc.colorValue);
+                                return GestureDetector(
+                                  onTap: () => setState(() => _selectedAccountId = acc.id),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? AppColors.accentSky.withOpacity(0.16)
+                                          : Colors.white.withOpacity(0.05),
+                                      borderRadius: BorderRadius.circular(18),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? AppColors.accentSky.withOpacity(0.45)
+                                            : Colors.white.withOpacity(0.10),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 9,
+                                          backgroundColor: accColor.withOpacity(0.22),
+                                          child: Icon(
+                                            IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                            size: 11,
+                                            color: accColor,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          acc.name,
+                                          style: TextStyle(
+                                            color: isSelected ? AppColors.accentSky : AppColors.textPrimaryDark,
+                                            fontSize: 12,
+                                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
+
+                          if (_selectedType == TransactionType.transfer) ...[
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 36,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: accounts.length,
+                                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                                itemBuilder: (context, index) {
+                                  final acc = accounts[index];
+                                  final isSelected = _selectedToAccountId == acc.id;
+                                  final accColor = Color(acc.colorValue);
+                                  return GestureDetector(
+                                    onTap: () => setState(() => _selectedToAccountId = acc.id),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? AppColors.transfer.withOpacity(0.18)
+                                            : Colors.white.withOpacity(0.05),
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? AppColors.transfer.withOpacity(0.45)
+                                              : Colors.white.withOpacity(0.10),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.arrow_forward_rounded,
+                                            size: 12,
+                                            color: isSelected ? AppColors.transfer : AppColors.textMutedDark,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          CircleAvatar(
+                                            radius: 9,
+                                            backgroundColor: accColor.withOpacity(0.22),
+                                            child: Icon(
+                                              IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                              size: 11,
+                                              color: accColor,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            acc.name,
+                                            style: TextStyle(
+                                              color: isSelected ? AppColors.transfer : AppColors.textPrimaryDark,
+                                              fontSize: 12,
+                                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+
+                          // Compact Meta Row: Add note... + Today chip + Receipt icon
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _noteController,
+                                  onTap: () => setState(() => _showKeypad = false),
+                                  style: const TextStyle(color: AppColors.textPrimaryDark, fontSize: 13),
+                                  decoration: InputDecoration(
+                                    hintText: 'Add note...',
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    isDense: true,
+                                    filled: true,
+                                    fillColor: Colors.white.withOpacity(0.06),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: _pickDateTime,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.06),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.calendar_today_rounded, size: 13, color: AppColors.accentSky),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        _dateChipLabel(_selectedDateTime),
+                                        style: const TextStyle(
+                                          color: AppColors.textPrimaryDark,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              GestureDetector(
+                                onTap: _showImageSourcePicker,
+                                child: Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: _attachedPhotoPath != null
+                                        ? AppColors.netWorth.withOpacity(0.16)
+                                        : Colors.white.withOpacity(0.06),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: _attachedPhotoPath != null
+                                          ? AppColors.netWorth.withOpacity(0.45)
+                                          : Colors.white.withOpacity(0.12),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    _attachedPhotoPath != null
+                                        ? Icons.check_circle_rounded
+                                        : Icons.receipt_long_outlined,
+                                    size: 18,
+                                    color: _attachedPhotoPath != null
+                                        ? AppColors.netWorth
+                                        : AppColors.textSecondaryDark,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          if (_attachedPhotoPath != null) ...[
+                            const SizedBox(height: 10),
+                            Stack(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Image.file(
+                                    File(_attachedPhotoPath!),
+                                    height: 70,
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 4,
+                                  right: 4,
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _attachedPhotoPath = null),
+                                    child: const CircleAvatar(
+                                      radius: 12,
+                                      backgroundColor: Colors.black54,
+                                      child: Icon(Icons.close, size: 14, color: Colors.white),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+
+                          if (_showKeypad) ...[
+                            const SizedBox(height: 12),
+                            AmountCalculatorKeypad(
+                              initialValue: _amountString,
+                              onChanged: (val) => setState(() => _amountString = val),
+                              onDone: () => setState(() => _showKeypad = false),
+                            ),
+                          ],
                         ],
                       ),
-                    ],
+                    ),
+                  ),
 
-                    if (_showKeypad) ...[
-                      const SizedBox(height: 12),
-                      AmountCalculatorKeypad(
-                        initialValue: _amountString,
-                        onChanged: (val) => setState(() => _amountString = val),
-                        onDone: () => setState(() => _showKeypad = false),
-                      ),
-                    ],
-
-                    const SizedBox(height: 14),
-
-                    // Prominent Pill Save Entry CTA
-                    GestureDetector(
+                  // Full-width Rounded Pill Save Entry CTA pinned above safe-area insets
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                    child: GestureDetector(
                       onTap: _saveTransaction,
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 15),
@@ -822,10 +830,10 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                           gradient: const LinearGradient(
                             colors: [AppColors.accentSky, AppColors.accentIndigo],
                           ),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.accentSky.withOpacity(0.30),
+                              color: AppColors.accentSky.withOpacity(0.32),
                               blurRadius: 16,
                               offset: const Offset(0, 6),
                             ),
@@ -842,8 +850,8 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

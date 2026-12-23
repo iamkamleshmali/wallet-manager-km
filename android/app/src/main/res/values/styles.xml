@@ -8,7 +8,7 @@
 
     <!-- Theme applied to the Android Window as soon as the first Flutter frame is drawn -->
     <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">?android:colorBackground</item>
+        <item name="android:windowBackground">@color/dark_bg</item>
     </style>
 
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">

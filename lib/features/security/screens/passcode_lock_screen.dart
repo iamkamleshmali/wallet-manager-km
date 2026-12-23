@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/glass_widgets.dart';
@@ -12,15 +14,30 @@ class PasscodeLockScreen extends StatefulWidget {
   State<PasscodeLockScreen> createState() => _PasscodeLockScreenState();
 }
 
-class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
+class _PasscodeLockScreenState extends State<PasscodeLockScreen>
+    with SingleTickerProviderStateMixin {
   String _enteredPin = '';
-  bool _isError = false;
+  String? _errorMessage;
   bool _canUseBiometrics = false;
+  bool _isVerifying = false;
+  bool _unlocked = false;
+
+  late final AnimationController _shakeController;
 
   @override
   void initState() {
     super.initState();
+    _shakeController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    );
     _initAuth();
+  }
+
+  @override
+  void dispose() {
+    _shakeController.dispose();
+    super.dispose();
   }
 
   Future<void> _initAuth() async {
@@ -36,47 +53,101 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
     }
   }
 
-  Future<void> _tryBiometrics() async {
-    final success = await AuthService.instance.authenticateWithBiometrics(
-      reason: 'Authenticate to open Wallet Manager',
-    );
-    if (success && mounted) {
-      widget.onUnlocked();
-    }
+  void _triggerUnlock() {
+    if (_unlocked) return;
+    _unlocked = true;
+    HapticFeedback.mediumImpact();
+    widget.onUnlocked();
   }
 
-  void _onKeyPress(String key) async {
-    if (_enteredPin.length >= 4) return;
+  Future<void> _tryBiometrics() async {
+    if (_isVerifying || _unlocked) return;
+    try {
+      final avail = await AuthService.instance.isBiometricAvailable();
+      if (!avail) {
+        if (mounted) {
+          setState(() => _errorMessage = 'Biometrics unavailable on this device.');
+        }
+        return;
+      }
 
-    setState(() {
-      _isError = false;
-      _enteredPin += key;
-    });
-
-    if (_enteredPin.length == 4) {
-      final valid = await AuthService.instance.verifyPin(_enteredPin);
-      if (valid) {
-        widget.onUnlocked();
+      final success = await AuthService.instance.authenticateWithBiometrics(
+        reason: 'Authenticate to open Wallet Manager',
+      );
+      if (!mounted) return;
+      if (success) {
+        _triggerUnlock();
       } else {
         setState(() {
-          _isError = true;
-          _enteredPin = '';
+          _errorMessage = 'Biometric authentication cancelled. Enter passcode.';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = 'Biometric authentication failed. Enter passcode.';
         });
       }
     }
   }
 
-  void _onDelete() {
-    if (_enteredPin.isNotEmpty) {
-      setState(() {
-        _isError = false;
-        _enteredPin = _enteredPin.substring(0, _enteredPin.length - 1);
-      });
+  void _onKeyPress(String key) async {
+    if (_isVerifying || _unlocked || _enteredPin.length >= 4) return;
+    HapticFeedback.lightImpact();
+
+    final nextPin = _enteredPin + key;
+    setState(() {
+      _errorMessage = null;
+      _enteredPin = nextPin;
+    });
+
+    if (nextPin.length == 4) {
+      _isVerifying = true;
+      try {
+        final hasPin = await AuthService.instance.hasPin();
+        final valid = hasPin && await AuthService.instance.verifyPin(nextPin);
+        if (!mounted) return;
+
+        if (valid) {
+          _triggerUnlock();
+        } else {
+          HapticFeedback.heavyImpact();
+          _shakeController.forward(from: 0);
+          setState(() {
+            _enteredPin = '';
+            _errorMessage = hasPin
+                ? 'Incorrect passcode. Try again.'
+                : 'No passcode set. Use biometrics to unlock.';
+          });
+        }
+      } catch (_) {
+        if (mounted) {
+          HapticFeedback.heavyImpact();
+          _shakeController.forward(from: 0);
+          setState(() {
+            _enteredPin = '';
+            _errorMessage = 'Could not verify passcode. Try again.';
+          });
+        }
+      } finally {
+        _isVerifying = false;
+      }
     }
+  }
+
+  void _onDelete() {
+    if (_isVerifying || _unlocked || _enteredPin.isEmpty) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _errorMessage = null;
+      _enteredPin = _enteredPin.substring(0, _enteredPin.length - 1);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasError = _errorMessage != null;
+
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
       body: SafeArea(
@@ -88,9 +159,9 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
                 enableBlur: true,
                 padding: const EdgeInsets.all(20),
                 borderRadius: 40,
-                child: const Icon(
-                  Icons.lock_rounded,
-                  color: AppColors.accentSky,
+                child: Icon(
+                  hasError ? Icons.lock_outline_rounded : Icons.lock_rounded,
+                  color: hasError ? AppColors.expense : AppColors.accentSky,
                   size: 32,
                 ),
               ),
@@ -106,44 +177,66 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen> {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              _isError ? 'Incorrect passcode. Try again.' : 'Wallet Manager is locked',
-              style: TextStyle(
-                color: _isError ? AppColors.expense : AppColors.textSecondaryDark,
-                fontSize: 13,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(
+                _errorMessage ?? 'Wallet Manager is locked',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: hasError ? AppColors.expense : AppColors.textSecondaryDark,
+                  fontSize: 13,
+                  fontWeight: hasError ? FontWeight.w600 : FontWeight.w400,
+                ),
               ),
             ),
             const SizedBox(height: 28),
 
-            // Glowing Frosted Glass Dot Indicators
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(4, (index) {
-                final isFilled = index < _enteredPin.length;
-                final dotColor = _isError ? AppColors.expense : AppColors.accentSky;
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 16,
-                  height: 16,
-                  margin: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isFilled ? dotColor : Colors.white.withOpacity(0.06),
-                    border: Border.all(
-                      color: isFilled ? dotColor : Colors.white.withOpacity(0.18),
-                      width: 1.5,
-                    ),
-                    boxShadow: isFilled
-                        ? [
-                            BoxShadow(
-                              color: dotColor.withOpacity(0.45),
-                              blurRadius: 10,
-                            ),
-                          ]
-                        : null,
-                  ),
+            // Glowing Frosted Glass Dot Indicators with Shake Animation
+            AnimatedBuilder(
+              animation: _shakeController,
+              builder: (context, child) {
+                final progress = _shakeController.value;
+                final offset = progress == 0
+                    ? 0.0
+                    : math.sin(progress * math.pi * 6) * (1 - progress) * 12;
+                return Transform.translate(
+                  offset: Offset(offset, 0),
+                  child: child,
                 );
-              }),
+              },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(4, (index) {
+                  final isFilled = index < _enteredPin.length;
+                  final dotColor = hasError ? AppColors.expense : AppColors.accentSky;
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    width: 16,
+                    height: 16,
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isFilled ? dotColor : Colors.white.withOpacity(0.06),
+                      border: Border.all(
+                        color: isFilled
+                            ? dotColor
+                            : (hasError
+                                ? AppColors.expense.withOpacity(0.5)
+                                : Colors.white.withOpacity(0.18)),
+                        width: 1.5,
+                      ),
+                      boxShadow: isFilled
+                          ? [
+                              BoxShadow(
+                                color: dotColor.withOpacity(0.45),
+                                blurRadius: 10,
+                              ),
+                            ]
+                          : null,
+                    ),
+                  );
+                }),
+              ),
             ),
             const Spacer(),
 

@@ -98,13 +98,7 @@ class GithubUpdateService {
     try {
       _downloadCancelToken = CancelToken();
 
-      Directory? saveDir;
-      if (Platform.isAndroid) {
-        saveDir = await getExternalStorageDirectory() ?? await getApplicationSupportDirectory();
-      } else {
-        saveDir = await getTemporaryDirectory();
-      }
-
+      final saveDir = await getTemporaryDirectory();
       final filePath = '${saveDir.path}/wallet_manager_latest.apk';
       final file = File(filePath);
       if (await file.exists()) {

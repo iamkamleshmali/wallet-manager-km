@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/glass_widgets.dart';
 import '../../navigation/main_bottom_nav_scaffold.dart';
 import 'passcode_lock_screen.dart';
 
@@ -12,7 +12,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   late Animation<double> _scaleAnimation;
   late Animation<double> _fadeAnimation;
@@ -22,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 850),
     );
 
     _scaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
@@ -44,9 +45,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   Future<void> _navigateToNext() async {
-    // Smooth short delay for clean launch experience
-    await Future.delayed(const Duration(milliseconds: 1100));
-
+    await Future.delayed(const Duration(milliseconds: 1050));
     if (!mounted) return;
 
     final passcodeEnabled = await AuthService.instance.isPasscodeEnabled();
@@ -59,30 +58,33 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     if (!mounted) return;
 
     if (requiresLock) {
-      Navigator.pushReplacement(
-        context,
+      Navigator.of(context).pushReplacement(
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => PasscodeLockScreen(
+          pageBuilder: (lockContext, __, ___) => PasscodeLockScreen(
             onUnlocked: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const MainBottomNavScaffold()),
+              if (!lockContext.mounted) return;
+              Navigator.of(lockContext).pushReplacement(
+                PageRouteBuilder(
+                  pageBuilder: (_, __, ___) => const MainBottomNavScaffold(),
+                  transitionsBuilder: (_, anim, __, child) =>
+                      FadeTransition(opacity: anim, child: child),
+                  transitionDuration: const Duration(milliseconds: 280),
+                ),
               );
             },
           ),
           transitionsBuilder: (_, animation, __, child) =>
               FadeTransition(opacity: animation, child: child),
-          transitionDuration: const Duration(milliseconds: 300),
+          transitionDuration: const Duration(milliseconds: 280),
         ),
       );
     } else {
-      Navigator.pushReplacement(
-        context,
+      Navigator.of(context).pushReplacement(
         PageRouteBuilder(
           pageBuilder: (_, __, ___) => const MainBottomNavScaffold(),
           transitionsBuilder: (_, animation, __, child) =>
               FadeTransition(opacity: animation, child: child),
-          transitionDuration: const Duration(milliseconds: 300),
+          transitionDuration: const Duration(milliseconds: 280),
         ),
       );
     }
@@ -100,51 +102,76 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Official Coral Rounded-Square Wallet Logo
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFF7043), Color(0xFFFF3D3D)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(26),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFF5745).withOpacity(0.35),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
+                // Glowing Frosted Fluid Glass Wallet Emblem
+                AmbientMeshGlow(
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      gradient: LinearGradient(
+                        colors: [
+                          Colors.white.withOpacity(0.14),
+                          Colors.white.withOpacity(0.05),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.account_balance_wallet_rounded,
-                      color: Colors.white,
-                      size: 48,
+                      border: Border.all(
+                        color: AppColors.accentSky.withOpacity(0.45),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.accentSky.withOpacity(0.28),
+                          blurRadius: 28,
+                          offset: const Offset(0, 8),
+                        ),
+                        BoxShadow(
+                          color: AppColors.accentIndigo.withOpacity(0.22),
+                          blurRadius: 36,
+                          offset: const Offset(0, 12),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: ShaderMask(
+                        shaderCallback: (bounds) => const LinearGradient(
+                          colors: [
+                            AppColors.accentSky,
+                            AppColors.accentIndigo,
+                            Color(0xFFA78BFA),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ).createShader(bounds),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: Colors.white,
+                          size: 46,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 24),
                 const Text(
                   'Wallet Manager',
                   style: TextStyle(
                     color: AppColors.textPrimaryDark,
-                    fontSize: 24,
+                    fontSize: 25,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+                    letterSpacing: -0.6,
                   ),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Double-Entry Money Manager',
+                  'Fluid Glass • Private Ledger',
                   style: TextStyle(
                     color: AppColors.textSecondaryDark,
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    letterSpacing: 0.2,
+                    letterSpacing: 0.3,
                   ),
                 ),
               ],

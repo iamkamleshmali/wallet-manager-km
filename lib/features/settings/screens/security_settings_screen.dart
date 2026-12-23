@@ -96,8 +96,8 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
                 foregroundColor: const Color(0xFF060911),
               ),
               onPressed: () async {
-                if (verifyController.text.length == 4) {
-                  final ok = await AuthService.instance.verifyPin(verifyController.text);
+                if (verifyController.text.trim().length == 4) {
+                  final ok = await AuthService.instance.verifyPin(verifyController.text.trim());
                   if (ok) {
                     if (ctx.mounted) Navigator.pop(ctx, true);
                   } else {
@@ -146,8 +146,9 @@ class _SecuritySettingsScreenState extends State<SecuritySettingsScreen> {
               foregroundColor: const Color(0xFF060911),
             ),
             onPressed: () async {
-              if (_pinController.text.length == 4) {
-                await AuthService.instance.savePin(_pinController.text);
+              final pin = _pinController.text.trim();
+              if (pin.length == 4) {
+                await AuthService.instance.savePin(pin);
                 await AuthService.instance.setPasscodeEnabled(true);
                 setState(() => _isPasscodeEnabled = true);
                 if (context.mounted) Navigator.pop(context);

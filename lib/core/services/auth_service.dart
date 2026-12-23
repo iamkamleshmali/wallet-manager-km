@@ -79,8 +79,9 @@ class AuthService {
   }
 
   Future<void> savePin(String pin) async {
+    final normalizedPin = pin.trim();
     final salt = _generateSalt();
-    final hash = _hashPinWithSalt(pin, salt);
+    final hash = _hashPinWithSalt(normalizedPin, salt);
 
     // Save in secure storage
     await _secureStorage.write(key: _keyPinSalt, value: salt);
@@ -92,12 +93,13 @@ class AuthService {
   }
 
   Future<bool> verifyPin(String enteredPin) async {
+    final normalizedPin = enteredPin.trim();
     // 1. Try secure salted hash verification
     final salt = await _secureStorage.read(key: _keyPinSalt);
     final hash = await _secureStorage.read(key: _keyPinHash);
 
     if (salt != null && hash != null) {
-      final calculated = _hashPinWithSalt(enteredPin, salt);
+      final calculated = _hashPinWithSalt(normalizedPin, salt);
       return calculated == hash;
     }
 
