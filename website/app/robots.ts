@@ -8,6 +8,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://wallet-manager-km.vercel.app/sitemap.xml",
+    sitemap: "https://walletmanager.pages.dev/sitemap.xml",
   };
 }

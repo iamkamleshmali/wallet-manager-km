@@ -162,7 +162,7 @@ export default function PrivacyPage() {
               5. Website Analytics & Cookie Policy
             </h2>
             <p>
-              This showcase website (<code>wallet-manager-km.vercel.app</code>) is hosted on Vercel. In keeping with our strict privacy philosophy:
+              This showcase website (<code>walletmanager.pages.dev</code>) is hosted on Vercel. In keeping with our strict privacy philosophy:
             </p>
             <ul className="list-disc list-inside space-y-1.5 text-sm pl-2">
               <li><strong>Zero Cookies:</strong> We do not set tracking cookies or cross-site tracking identifiers. You do not need to accept a cookie banner because no tracking cookies exist.</li>

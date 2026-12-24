@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://wallet-manager-km.vercel.app"),
+  metadataBase: new URL("https://walletmanager.pages.dev"),
   title: "Wallet Manager — Offline-First Personal Finance & Expense Tracker",
   description:
     "Dark-Mode Fluid Glass personal finance app with double-entry SQLite ledger, curved cashflow analytics, layered wallet cards, and Google Drive AppData sync. 100% private Android app.",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     description:
       "Offline-first, 100% private expense tracker with double-entry ledger, layered wallet cards, and Google Drive AppData sync.",
     type: "website",
-    url: "https://wallet-manager-km.vercel.app",
+    url: "https://walletmanager.pages.dev",
     siteName: "Wallet Manager",
     images: [
       {

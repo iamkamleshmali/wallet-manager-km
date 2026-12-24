@@ -62,7 +62,7 @@ export default function TermsPage() {
               1. Acceptance of Terms
             </h2>
             <p>
-              By downloading, installing, accessing, or using the Wallet Manager Android application or visiting this website (<code>wallet-manager-km.vercel.app</code>), you agree to be bound by these Terms & Conditions. If you do not agree to these terms, please do not install or use the application or website.
+              By downloading, installing, accessing, or using the Wallet Manager Android application or visiting this website (<code>walletmanager.pages.dev</code>), you agree to be bound by these Terms & Conditions. If you do not agree to these terms, please do not install or use the application or website.
             </p>
           </section>
 

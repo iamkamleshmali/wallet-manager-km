@@ -4,7 +4,7 @@
  */
 export const SITE_CONFIG = {
   name: "Wallet Manager",
-  siteUrl: "https://wallet-manager-km.vercel.app",
+  siteUrl: "https://walletmanager.pages.dev",
   author: "Kamlesh Mali",
   github: {
     owner: "iamkamleshmali",
