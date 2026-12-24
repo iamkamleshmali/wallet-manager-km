@@ -162,11 +162,11 @@ export default function PrivacyPage() {
               5. Website Analytics & Cookie Policy
             </h2>
             <p>
-              This showcase website (<code>walletmanager.pages.dev</code>) is hosted on Vercel. In keeping with our strict privacy philosophy:
+              This showcase website (<code>walletmanager.pages.dev</code>) is hosted on Cloudflare Pages. In keeping with our strict privacy philosophy:
             </p>
             <ul className="list-disc list-inside space-y-1.5 text-sm pl-2">
               <li><strong>Zero Cookies:</strong> We do not set tracking cookies or cross-site tracking identifiers. You do not need to accept a cookie banner because no tracking cookies exist.</li>
-              <li><strong>Privacy-Friendly Analytics:</strong> The website uses cookie-free, anonymous page-view analytics (Vercel Analytics). The hosting provider (Vercel) may process standard server logs (e.g. IP address, request timestamp) as part of securely serving and operating the site.</li>
+              <li><strong>No Third-Party Analytics:</strong> This website does not use third-party analytics or advertising trackers. The hosting provider (Cloudflare Pages) may process standard server logs (e.g. IP address, request timestamp) as part of securely serving and operating the site.</li>
               <li><strong>Local Storage:</strong> Your browser&apos;s local storage is used solely to remember your chosen theme (Light mode vs Dark mode).</li>
             </ul>
           </section>
