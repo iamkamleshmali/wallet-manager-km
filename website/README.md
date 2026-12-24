@@ -1,8 +1,8 @@
 # Wallet Manager — Showcase Landing Page
 
-A high-converting, modern showcase landing page for **Wallet Manager** (inspired by Realbyte Money Manager). Built with **Next.js (App Router)**, **Tailwind CSS**, **Lucide React**, and **Framer Motion**, optimized for 1-click deployment on **Vercel** with dynamic GitHub Releases APK integration.
+A high-converting, modern showcase landing page for **Wallet Manager** (inspired by Realbyte Money Manager). Built with **Next.js (App Router)**, **Tailwind CSS**, **Lucide React**, and **Framer Motion**, exported statically for **Cloudflare Pages** with dynamic GitHub Releases APK integration.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fiamkamleshmali%2Fwallet-manager-website)
+Live site: [https://walletmanager.pages.dev](https://walletmanager.pages.dev)
 
 ---
 
@@ -84,9 +84,12 @@ A high-converting, modern showcase landing page for **Wallet Manager** (inspired
 
 ---
 
-## 🚢 Deploying to Vercel (1-Click)
+## 🚢 Deploying to Cloudflare Pages
 
 1. Push this repository to GitHub.
-2. Go to [vercel.com/new](https://vercel.com/new) and import the repository.
-3. Keep default settings (Framework: Next.js) and click **Deploy**.
-4. Your landing page is live with global CDN delivery and automatic SSL!
+2. Open the Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** and select this repository.
+3. Configure the build settings:
+   - **Root directory:** `website`
+   - **Build command:** `npm run build`
+   - **Build output directory:** `out`
+4. Click **Save and Deploy**. Your site is served from [https://walletmanager.pages.dev](https://walletmanager.pages.dev) with security headers from `public/_headers`.
