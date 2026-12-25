@@ -28,16 +28,17 @@ class AppColors {
   static const Color expenseLight = Color(0xFFFB7185);
   static const Color expenseDim = Color(0x24F472B6);
 
-  static const Color income = Color(0xFF38BDF8); // Crisp Sky Cyan
-  static const Color incomeLight = Color(0xFF7DD3FC);
-  static const Color incomeDim = Color(0x2438BDF8);
+  static const Color income = Color(0xFF34D399); // Crisp Emerald
+  static const Color incomeLight = Color(0xFF6EE7B7);
+  static const Color incomeDim = Color(0x2434D399);
 
   static const Color transfer = Color(0xFF818CF8); // Soft Indigo
   static const Color transferDim = Color(0x24818CF8);
 
   static const Color asset = Color(0xFF38BDF8);
-  static const Color liability = Color(0xFFF472B6);
+  static const Color liability = Color(0xFFFB7185);
   static const Color netWorth = Color(0xFF34D399);
+  static const Color warning = Color(0xFFFBBF24);
 
   // Text & Icons
   static const Color textPrimaryDark = Color(0xFFF8FAFC);

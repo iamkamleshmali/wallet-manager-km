@@ -52,33 +52,18 @@ class GithubUpdateService {
       }
 
       final remoteVersion = release.cleanVersion;
-      return _isRemoteVersionHigher(localVersion, remoteVersion);
+      return isRemoteVersionHigher(localVersion, remoteVersion);
     } catch (e) {
       debugPrint('Version comparison error: $e');
       return false;
     }
   }
 
-  bool _isRemoteVersionHigher(String local, String remote) {
+  /// Compares semantic versions (`local` vs `remote`). Returns true when `remote` > `local`.
+  static bool isRemoteVersionHigher(String local, String remote) {
     try {
-      // Remove any leading 'v' and trailing build numbers/metadata
-      var cleanLocal = local.trim();
-      if (cleanLocal.startsWith('v') || cleanLocal.startsWith('V')) {
-        cleanLocal = cleanLocal.substring(1);
-      }
-      cleanLocal = cleanLocal.split('+').first.split('-').first.trim();
-
-      var cleanRemote = remote.trim();
-      if (cleanRemote.startsWith('v') || cleanRemote.startsWith('V')) {
-        cleanRemote = cleanRemote.substring(1);
-      }
-      cleanRemote = cleanRemote.split('+').first.split('-').first.trim();
-
-      final localParts = cleanLocal.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-      final remoteParts = cleanRemote.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-
-      while (localParts.length < 3) localParts.add(0);
-      while (remoteParts.length < 3) remoteParts.add(0);
+      final localParts = _parseVersionParts(local);
+      final remoteParts = _parseVersionParts(remote);
 
       for (int i = 0; i < 3; i++) {
         if (remoteParts[i] > localParts[i]) return true;
@@ -88,6 +73,19 @@ class GithubUpdateService {
     } catch (_) {
       return false;
     }
+  }
+
+  static List<int> _parseVersionParts(String version) {
+    var clean = version.trim();
+    if (clean.startsWith('v') || clean.startsWith('V')) {
+      clean = clean.substring(1);
+    }
+    clean = clean.split('+').first.split('-').first.trim();
+    final parts = clean.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+    while (parts.length < 3) {
+      parts.add(0);
+    }
+    return parts;
   }
 
   /// Downloads the release APK with real-time byte progress.

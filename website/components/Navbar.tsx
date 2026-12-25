@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Wallet,
   Download,
@@ -45,7 +46,7 @@ export default function Navbar() {
         }`}
       >
         {/* Logo & Brand */}
-        <a
+        <Link
           href="/"
           className="flex items-center gap-2.5 group focus:outline-none"
         >
@@ -61,7 +62,7 @@ export default function Navbar() {
               Offline
             </span>
           </div>
-        </a>
+        </Link>
 
         {/* Desktop Navigation Links */}
         <nav className="hidden lg:flex items-center gap-6">

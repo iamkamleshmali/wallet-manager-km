@@ -1,29 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/constants/app_constants.dart';
 import 'core/database/app_database.dart';
 import 'core/services/auth_service.dart';
 import 'core/services/google_drive_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/currency_formatter.dart';
 import 'features/security/screens/passcode_lock_screen.dart';
 import 'features/security/screens/splash_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Set system UI overlay style
+  // Set dark Fluid Glass system UI overlay style immediately (zero flicker)
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Color(0xFF090D16),
+      systemNavigationBarColor: AppColors.darkBackground,
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
 
-  // Initialize SQLite database
+  // Preload currency symbol preference before first frame
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final savedCurrency = prefs.getString(AppConstants.prefCurrencySymbol);
+    if (savedCurrency != null && savedCurrency.isNotEmpty) {
+      CurrencyFormatter.defaultSymbol = savedCurrency;
+    }
+  } catch (_) {}
+
+  // Initialize SQLite database (runs safe v3 migration for budgets if needed)
   await AppDatabase.instance.database;
 
   // Initialize Google Drive silent sign-in
@@ -115,9 +128,9 @@ class _WalletManagerAppState extends State<WalletManagerApp> with WidgetsBinding
       navigatorKey: _navigatorKey,
       title: 'Wallet Manager',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: AppTheme.darkTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark, // Default to Wallet Manager Dark Theme
+      themeMode: ThemeMode.dark,
       home: const SplashScreen(),
     );
   }

@@ -4,8 +4,8 @@
   "description": "Double-entry bookkeeping, visual charts, receipt storage, and encrypted Google Drive sync. Offline-first, 100% private Android app.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0F17",
-  "theme_color": "#FF5E57",
+  "background_color": "#090D16",
+  "theme_color": "#38BDF8",
   "icons": [
     {
       "src": "/icon-192.png",

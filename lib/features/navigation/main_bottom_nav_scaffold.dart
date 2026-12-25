@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../accounts/screens/accounts_tab_screen.dart';
@@ -21,17 +22,23 @@ class MainBottomNavScaffold extends ConsumerStatefulWidget {
 class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    TransactionsTabScreen(),
-    StatsTabScreen(),
-    AccountsTabScreen(),
-    MoreTabScreen(),
+  void _selectTab(int index) {
+    if (_currentIndex == index) return;
+    HapticFeedback.selectionClick();
+    setState(() => _currentIndex = index);
+  }
+
+  late final List<Widget> _screens = [
+    const TransactionsTabScreen(),
+    const StatsTabScreen(),
+    const AccountsTabScreen(),
+    MoreTabScreen(onOpenAccountsTab: () => _selectTab(2)),
   ];
 
   @override
   void initState() {
     super.initState();
-    // GitHub OTA In-App Force-Update check on startup
+    // GitHub OTA In-App update check on startup
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkGithubReleaseUpdate();
     });
@@ -52,6 +59,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
   }
 
   void _showQuickAddSheet(BuildContext context) {
+    HapticFeedback.lightImpact();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -65,7 +73,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
               color: const Color(0xEB0F172A),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(0.14), width: 1),
+                top: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1),
               ),
             ),
             child: SafeArea(
@@ -77,7 +85,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.22),
+                      color: Colors.white.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -108,6 +116,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                           label: 'Expense',
                           color: AppColors.expense,
                           onTap: () {
+                            HapticFeedback.selectionClick();
                             Navigator.pop(sheetCtx);
                             TransactionFormModal.show(
                               context,
@@ -123,6 +132,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                           label: 'Income',
                           color: AppColors.income,
                           onTap: () {
+                            HapticFeedback.selectionClick();
                             Navigator.pop(sheetCtx);
                             TransactionFormModal.show(
                               context,
@@ -138,6 +148,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                           label: 'Transfer',
                           color: AppColors.transfer,
                           onTap: () {
+                            HapticFeedback.selectionClick();
                             Navigator.pop(sheetCtx);
                             TransactionFormModal.show(
                               context,
@@ -174,7 +185,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
             borderRadius: BorderRadius.circular(32),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.45),
+                color: Colors.black.withValues(alpha: 0.45),
                 blurRadius: 24,
                 offset: const Offset(0, 10),
               ),
@@ -191,7 +202,7 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                   color: const Color(0xCC0F172A),
                   borderRadius: BorderRadius.circular(32),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.12),
+                    color: Colors.white.withValues(alpha: 0.12),
                     width: 1,
                   ),
                 ),
@@ -202,13 +213,13 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                       icon: Icons.grid_view_rounded,
                       label: 'Overview',
                       isSelected: _currentIndex == 0,
-                      onTap: () => setState(() => _currentIndex = 0),
+                      onTap: () => _selectTab(0),
                     ),
                     _DockNavItem(
                       icon: Icons.auto_graph_rounded,
                       label: 'Cashflow',
                       isSelected: _currentIndex == 1,
-                      onTap: () => setState(() => _currentIndex = 1),
+                      onTap: () => _selectTab(1),
                     ),
                     _CenterAddButton(
                       onTap: () => _showQuickAddSheet(context),
@@ -217,13 +228,13 @@ class _MainBottomNavScaffoldState extends ConsumerState<MainBottomNavScaffold> {
                       icon: Icons.account_balance_wallet_rounded,
                       label: 'Accounts',
                       isSelected: _currentIndex == 2,
-                      onTap: () => setState(() => _currentIndex = 2),
+                      onTap: () => _selectTab(2),
                     ),
                     _DockNavItem(
                       icon: Icons.tune_rounded,
                       label: 'Settings',
                       isSelected: _currentIndex == 3,
-                      onTap: () => setState(() => _currentIndex = 3),
+                      onTap: () => _selectTab(3),
                     ),
                   ],
                 ),
@@ -264,7 +275,7 @@ class _DockNavItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.accentSky.withOpacity(0.14)
+                    ? AppColors.accentSky.withValues(alpha: 0.14)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -310,7 +321,7 @@ class _CenterAddButton extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.accentSky.withOpacity(0.40),
+              color: AppColors.accentSky.withValues(alpha: 0.40),
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -349,9 +360,9 @@ class _QuickAddOption extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
+            color: color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: color.withOpacity(0.32), width: 1),
+            border: Border.all(color: color.withValues(alpha: 0.32), width: 1),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -360,7 +371,7 @@ class _QuickAddOption extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.20),
+                  color: color.withValues(alpha: 0.20),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon, color: color, size: 22),

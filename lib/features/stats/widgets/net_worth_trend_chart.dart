@@ -1,7 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/currency_formatter.dart';
 
 class NetWorthTrendChart extends StatelessWidget {
   final double currentNetWorth;
@@ -68,7 +67,7 @@ class NetWorthTrendChart extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.income.withOpacity(0.18),
+                    color: AppColors.income.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: const Text(
@@ -138,8 +137,8 @@ class NetWorthTrendChart extends StatelessWidget {
                       show: true,
                       gradient: LinearGradient(
                         colors: [
-                          AppColors.income.withOpacity(0.35),
-                          AppColors.income.withOpacity(0.0),
+                          AppColors.income.withValues(alpha: 0.35),
+                          AppColors.income.withValues(alpha: 0.0),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,

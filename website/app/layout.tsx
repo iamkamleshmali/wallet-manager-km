@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { GitHubReleaseProvider } from "@/hooks/useGitHubRelease";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -87,7 +88,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-[#090D16] text-slate-100 font-sans antialiased selection:bg-sky-400 selection:text-slate-950">
-        {children}
+        <GitHubReleaseProvider>{children}</GitHubReleaseProvider>
       </body>
     </html>
   );

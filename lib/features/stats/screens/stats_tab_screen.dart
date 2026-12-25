@@ -1,10 +1,13 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/currency_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/glass_widgets.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../accounts/providers/account_provider.dart';
+import '../../budgets/screens/budgets_screen.dart';
 import '../../transactions/models/transaction_model.dart';
 import '../providers/stats_provider.dart';
 import '../widgets/interactive_pie_chart.dart';
@@ -59,6 +62,7 @@ class StatsTabScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final symbol = ref.watch(currencySymbolProvider);
     final statsState = ref.watch(statsProvider);
     final statsNotifier = ref.read(statsProvider.notifier);
     final accountsState = ref.watch(accountsProvider);
@@ -95,20 +99,82 @@ class StatsTabScreen extends ConsumerWidget {
                     letterSpacing: -0.5,
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.06),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.12)),
-                  ),
-                  child: Text(
-                    '$txCount entries',
-                    style: const TextStyle(
-                      color: AppColors.textSecondaryDark,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
+                Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const BudgetsScreen()),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentSky.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.accentSky.withValues(alpha: 0.35)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.pie_chart_rounded, size: 13, color: AppColors.accentSky),
+                            SizedBox(width: 4),
+                            Text(
+                              'Budgets',
+                              style: TextStyle(
+                                color: AppColors.accentSky,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                      ),
+                      child: Text(
+                        '$txCount entries',
+                        style: const TextStyle(
+                          color: AppColors.textSecondaryDark,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Period Comparison Cards (vs previous day/week/month)
+            Row(
+              children: [
+                Expanded(
+                  child: _PeriodDeltaCard(
+                    label: 'Income vs prev',
+                    amount: CurrencyFormatter.format(statsState.totalIncome, symbol: symbol),
+                    deltaPercent: statsState.incomeChangePercent,
+                    accent: AppColors.income,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _PeriodDeltaCard(
+                    label: 'Expense vs prev',
+                    amount: CurrencyFormatter.format(statsState.totalExpense, symbol: symbol),
+                    deltaPercent: statsState.expenseChangePercent,
+                    accent: AppColors.expense,
+                    invertDeltaColor: true,
                   ),
                 ),
               ],
@@ -134,11 +200,11 @@ class StatsTabScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         decoration: BoxDecoration(
                           color: selected
-                              ? AppColors.accentSky.withOpacity(0.18)
+                              ? AppColors.accentSky.withValues(alpha: 0.18)
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(16),
                           border: selected
-                              ? Border.all(color: AppColors.accentSky.withOpacity(0.45))
+                              ? Border.all(color: AppColors.accentSky.withValues(alpha: 0.45))
                               : null,
                         ),
                         child: Text(
@@ -181,11 +247,11 @@ class StatsTabScreen extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: (netCashflow >= 0 ? AppColors.netWorth : AppColors.expense)
-                                .withOpacity(0.14),
+                                .withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: (netCashflow >= 0 ? AppColors.netWorth : AppColors.expense)
-                                  .withOpacity(0.32),
+                                  .withValues(alpha: 0.32),
                             ),
                           ),
                           child: Text(
@@ -242,7 +308,7 @@ class StatsTabScreen extends ConsumerWidget {
                             show: true,
                             drawVerticalLine: false,
                             getDrawingHorizontalLine: (_) => FlLine(
-                              color: Colors.white.withOpacity(0.06),
+                              color: Colors.white.withValues(alpha: 0.06),
                               strokeWidth: 1,
                             ),
                           ),
@@ -295,8 +361,8 @@ class StatsTabScreen extends ConsumerWidget {
                                 show: true,
                                 gradient: LinearGradient(
                                   colors: [
-                                    activeColor.withOpacity(0.32),
-                                    activeColor.withOpacity(0.0),
+                                    activeColor.withValues(alpha: 0.32),
+                                    activeColor.withValues(alpha: 0.0),
                                   ],
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
@@ -329,7 +395,7 @@ class StatsTabScreen extends ConsumerWidget {
                               width: 28,
                               height: 28,
                               decoration: BoxDecoration(
-                                color: AppColors.income.withOpacity(0.16),
+                                color: AppColors.income.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Icon(
@@ -377,7 +443,7 @@ class StatsTabScreen extends ConsumerWidget {
                               width: 28,
                               height: 28,
                               decoration: BoxDecoration(
-                                color: AppColors.expense.withOpacity(0.16),
+                                color: AppColors.expense.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Icon(
@@ -529,10 +595,10 @@ class _TypePill extends StatelessWidget {
         duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? color.withOpacity(0.18) : Colors.white.withOpacity(0.05),
+          color: selected ? color.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? color.withOpacity(0.50) : Colors.white.withOpacity(0.10),
+            color: selected ? color.withValues(alpha: 0.50) : Colors.white.withValues(alpha: 0.10),
           ),
         ),
         child: Text(
@@ -543,6 +609,87 @@ class _TypePill extends StatelessWidget {
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PeriodDeltaCard extends StatelessWidget {
+  final String label;
+  final String amount;
+  final double? deltaPercent;
+  final Color accent;
+  final bool invertDeltaColor;
+
+  const _PeriodDeltaCard({
+    required this.label,
+    required this.amount,
+    required this.deltaPercent,
+    required this.accent,
+    this.invertDeltaColor = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hasDelta = deltaPercent != null;
+    final isUp = (deltaPercent ?? 0) >= 0;
+    final isGood = invertDeltaColor ? !isUp : isUp;
+    final deltaColor = isGood ? AppColors.netWorth : AppColors.expenseLight;
+
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      borderRadius: 18,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.textMutedDark,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            amount,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: accent,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 4),
+          if (hasDelta)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isUp ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                  size: 13,
+                  color: deltaColor,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '${isUp ? '+' : ''}${deltaPercent!.toStringAsFixed(1)}%',
+                  style: TextStyle(
+                    color: deltaColor,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            )
+          else
+            const Text(
+              'No prior data',
+              style: TextStyle(color: AppColors.textMutedDark, fontSize: 11),
+            ),
+        ],
       ),
     );
   }

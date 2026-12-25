@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { SITE_CONFIG } from "@/lib/config";
 
 export interface GitHubReleaseInfo {
@@ -26,14 +33,49 @@ const DEFAULT_RELEASE: GitHubReleaseInfo = {
   apkName: "app-release.apk",
   apkSizeMb: "~30 MB",
   totalDownloads: 0,
-  releaseNotes: "• Encrypted Google Drive AppData sync\n• SQLite local database export & import\n• Reinforced multi-account balance sheets\n• High-performance interactive donut statistics",
+  releaseNotes:
+    "• Encrypted Google Drive AppData sync\n• SQLite local database export & import\n• Reinforced multi-account balance sheets\n• High-performance interactive donut statistics",
   htmlUrl: SITE_CONFIG.github.latestReleaseUrl,
   isLoading: false,
   isError: false,
   isFallback: true,
 };
 
-export function useGitHubRelease() {
+const CACHE_KEY = "wallet_manager_latest_release_v1";
+const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+const GitHubReleaseContext = createContext<GitHubReleaseInfo>(DEFAULT_RELEASE);
+
+function readCachedRelease(): GitHubReleaseInfo | null {
+  try {
+    const raw = sessionStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      timestamp: number;
+      data: GitHubReleaseInfo;
+    };
+    if (Date.now() - parsed.timestamp > CACHE_TTL_MS) {
+      sessionStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    return { ...parsed.data, isLoading: false };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedRelease(data: GitHubReleaseInfo) {
+  try {
+    sessionStorage.setItem(
+      CACHE_KEY,
+      JSON.stringify({ timestamp: Date.now(), data })
+    );
+  } catch {
+    // Ignore storage quota or private browsing errors
+  }
+}
+
+export function GitHubReleaseProvider({ children }: { children: ReactNode }) {
   const [release, setRelease] = useState<GitHubReleaseInfo>({
     ...DEFAULT_RELEASE,
     isLoading: true,
@@ -42,23 +84,27 @@ export function useGitHubRelease() {
   useEffect(() => {
     let isMounted = true;
 
+    const cached = readCachedRelease();
+    if (cached) {
+      setRelease(cached);
+      return () => {
+        isMounted = false;
+      };
+    }
+
     async function fetchRelease() {
       try {
-        const response = await fetch(
-          SITE_CONFIG.github.latestReleaseApiUrl,
-          {
-            headers: {
-              Accept: "application/vnd.github.v3+json",
-            },
-          }
-        );
+        const response = await fetch(SITE_CONFIG.github.latestReleaseApiUrl, {
+          headers: {
+            Accept: "application/vnd.github.v3+json",
+          },
+        });
 
         if (!response.ok) {
           throw new Error(`GitHub API responded with status ${response.status}`);
         }
 
         const data = await response.json();
-
         if (!isMounted) return;
 
         // Find .apk asset
@@ -84,7 +130,9 @@ export function useGitHubRelease() {
             (acc: number, item: { download_count?: number }) =>
               acc + (item.download_count || 0),
             0
-          ) || (apkAsset?.download_count || 0);
+          ) ||
+          apkAsset?.download_count ||
+          0;
 
         const tagName = data.tag_name || "Latest";
         const assetName = apkAsset?.name || "app-release.apk";
@@ -92,8 +140,8 @@ export function useGitHubRelease() {
           apkAsset?.browser_download_url ||
           `${SITE_CONFIG.github.releasesUrl}/latest/download/${assetName}`;
 
-        setRelease({
-          tagName: tagName,
+        const resolved: GitHubReleaseInfo = {
+          tagName,
           releaseName: data.name || `Release ${tagName}`,
           publishedAt: formattedDate,
           apkUrl: directApkUrl,
@@ -105,8 +153,11 @@ export function useGitHubRelease() {
           isLoading: false,
           isError: false,
           isFallback: false,
-        });
-      } catch (err) {
+        };
+
+        writeCachedRelease(resolved);
+        setRelease(resolved);
+      } catch {
         if (!isMounted) return;
         // Fallback gracefully on rate limit / network error
         setRelease({
@@ -125,5 +176,13 @@ export function useGitHubRelease() {
     };
   }, []);
 
-  return release;
+  return createElement(
+    GitHubReleaseContext.Provider,
+    { value: release },
+    children
+  );
+}
+
+export function useGitHubRelease(): GitHubReleaseInfo {
+  return useContext(GitHubReleaseContext);
 }

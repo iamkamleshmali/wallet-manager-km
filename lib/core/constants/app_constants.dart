@@ -1,17 +1,17 @@
 class AppConstants {
   static const String appName = 'Wallet Manager';
-  static const String currentVersion = '1.1.0';
-  static const int currentVersionCode = 3;
+  static const String currentVersion = '1.2.0';
+  static const int currentVersionCode = 4;
 
   // GitHub OTA In-App Update Configuration
-  static const String githubOwner = 'iamkamleshmali';
+  static const String githubOwner = 'iFlexKM';
   static const String githubRepo = 'wallet-manager-km';
   static const String githubLatestReleaseUrl =
       'https://api.github.com/repos/$githubOwner/$githubRepo/releases/latest';
 
   // Database (preserves compatibility for existing users' local SQLite files)
   static const String databaseName = 'money_manager_km.db';
-  static const int databaseVersion = 2;
+  static const int databaseVersion = 3;
 
   // Google Drive AppData
   static const String googleDriveBackupFileName = 'money_manager_backup.sqlite';
@@ -28,4 +28,5 @@ class AppConstants {
   static const String prefReminderEnabled = 'pref_reminder_enabled';
   static const String prefReminderHour = 'pref_reminder_hour';
   static const String prefReminderMinute = 'pref_reminder_minute';
+  static const String prefOnboardingCompleted = 'pref_onboarding_completed';
 }

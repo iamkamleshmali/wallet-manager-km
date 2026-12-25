@@ -14,7 +14,7 @@ export default function Footer() {
   const [privacyOpen, setPrivacyOpen] = useState(false);
 
   return (
-    <footer className="bg-[#060911] border-t border-white/[0.10] py-14 text-slate-400">
+    <footer className="bg-[#060911] border-t border-white/[0.10] pt-14 pb-28 sm:py-14 text-slate-400">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/[0.08]">
           {/* Brand */}

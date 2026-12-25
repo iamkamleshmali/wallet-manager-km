@@ -30,7 +30,7 @@ wallet-manager-km/
 │   │   └── utils/                    # Currency and date formatters
 │   ├── features/                     # accounts, navigation, security, settings, stats, transactions, updater
 │   └── main.dart                     # App entry point
-├── pubspec.yaml                      # Flutter dependencies (v1.1.0+3)
+├── pubspec.yaml                      # Flutter dependencies (v1.2.0+4)
 ├── .github/workflows/build-apk.yml   # GitHub Actions APK build workflow
 └── website/                          # Next.js static showcase site (Cloudflare Pages)
     ├── app/                          # App Router pages, layout, robots.ts, sitemap.ts

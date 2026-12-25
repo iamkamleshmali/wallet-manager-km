@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/icon_resolver.dart';
 import '../../../core/utils/date_formatters.dart';
 import '../../accounts/providers/account_provider.dart';
 import '../models/transaction_model.dart';
@@ -370,7 +372,7 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
               color: const Color(0xF2090D16),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(0.14), width: 1),
+                top: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1),
               ),
             ),
             child: SafeArea(
@@ -386,7 +388,7 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                       width: 38,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.20),
+                        color: Colors.white.withValues(alpha: 0.20),
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -410,9 +412,9 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                           child: Container(
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.06),
+                              color: Colors.white.withValues(alpha: 0.06),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white.withOpacity(0.12)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                             ),
                             child: Row(
                               children: TransactionType.values.map((t) {
@@ -432,7 +434,7 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                       duration: const Duration(milliseconds: 160),
                                       padding: const EdgeInsets.symmetric(vertical: 7),
                                       decoration: BoxDecoration(
-                                        color: selected ? color.withOpacity(0.20) : Colors.transparent,
+                                        color: selected ? color.withValues(alpha: 0.20) : Colors.transparent,
                                         borderRadius: BorderRadius.circular(16),
                                       ),
                                       child: Text(
@@ -495,12 +497,12 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                           decoration: BoxDecoration(
-                                            color: Colors.white.withOpacity(0.06),
+                                            color: Colors.white.withValues(alpha: 0.06),
                                             borderRadius: BorderRadius.circular(16),
-                                            border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                                           ),
                                           child: Text(
-                                            '+₹$preset',
+                                            '+${CurrencyFormatter.defaultSymbol}$preset',
                                             style: const TextStyle(
                                               color: AppColors.textPrimaryDark,
                                               fontSize: 12,
@@ -536,13 +538,13 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                       padding: const EdgeInsets.symmetric(horizontal: 12),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? catColor.withOpacity(0.20)
-                                            : Colors.white.withOpacity(0.05),
+                                            ? catColor.withValues(alpha: 0.20)
+                                            : Colors.white.withValues(alpha: 0.05),
                                         borderRadius: BorderRadius.circular(19),
                                         border: Border.all(
                                           color: isSelected
-                                              ? catColor.withOpacity(0.55)
-                                              : Colors.white.withOpacity(0.10),
+                                              ? catColor.withValues(alpha: 0.55)
+                                              : Colors.white.withValues(alpha: 0.10),
                                         ),
                                       ),
                                       child: Row(
@@ -550,9 +552,9 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                         children: [
                                           CircleAvatar(
                                             radius: 10,
-                                            backgroundColor: catColor.withOpacity(0.22),
+                                            backgroundColor: catColor.withValues(alpha: 0.22),
                                             child: Icon(
-                                              IconData(cat.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                              IconResolver.resolve(cat.iconCodePoint),
                                               size: 12,
                                               color: catColor,
                                             ),
@@ -593,13 +595,13 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                     padding: const EdgeInsets.symmetric(horizontal: 12),
                                     decoration: BoxDecoration(
                                       color: isSelected
-                                          ? AppColors.accentSky.withOpacity(0.16)
-                                          : Colors.white.withOpacity(0.05),
+                                          ? AppColors.accentSky.withValues(alpha: 0.16)
+                                          : Colors.white.withValues(alpha: 0.05),
                                       borderRadius: BorderRadius.circular(18),
                                       border: Border.all(
                                         color: isSelected
-                                            ? AppColors.accentSky.withOpacity(0.45)
-                                            : Colors.white.withOpacity(0.10),
+                                            ? AppColors.accentSky.withValues(alpha: 0.45)
+                                            : Colors.white.withValues(alpha: 0.10),
                                       ),
                                     ),
                                     child: Row(
@@ -607,9 +609,9 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                       children: [
                                         CircleAvatar(
                                           radius: 9,
-                                          backgroundColor: accColor.withOpacity(0.22),
+                                          backgroundColor: accColor.withValues(alpha: 0.22),
                                           child: Icon(
-                                            IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                            IconResolver.resolve(acc.iconCodePoint, fallback: IconResolver.defaultAccountIcon),
                                             size: 11,
                                             color: accColor,
                                           ),
@@ -649,13 +651,13 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                       padding: const EdgeInsets.symmetric(horizontal: 12),
                                       decoration: BoxDecoration(
                                         color: isSelected
-                                            ? AppColors.transfer.withOpacity(0.18)
-                                            : Colors.white.withOpacity(0.05),
+                                            ? AppColors.transfer.withValues(alpha: 0.18)
+                                            : Colors.white.withValues(alpha: 0.05),
                                         borderRadius: BorderRadius.circular(18),
                                         border: Border.all(
                                           color: isSelected
-                                              ? AppColors.transfer.withOpacity(0.45)
-                                              : Colors.white.withOpacity(0.10),
+                                              ? AppColors.transfer.withValues(alpha: 0.45)
+                                              : Colors.white.withValues(alpha: 0.10),
                                         ),
                                       ),
                                       child: Row(
@@ -669,9 +671,9 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                           const SizedBox(width: 4),
                                           CircleAvatar(
                                             radius: 9,
-                                            backgroundColor: accColor.withOpacity(0.22),
+                                            backgroundColor: accColor.withValues(alpha: 0.22),
                                             child: Icon(
-                                              IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                              IconResolver.resolve(acc.iconCodePoint, fallback: IconResolver.defaultAccountIcon),
                                               size: 11,
                                               color: accColor,
                                             ),
@@ -708,14 +710,14 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                     isDense: true,
                                     filled: true,
-                                    fillColor: Colors.white.withOpacity(0.06),
+                                    fillColor: Colors.white.withValues(alpha: 0.06),
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(18),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+                                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(18),
-                                      borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+                                      borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
                                     ),
                                   ),
                                 ),
@@ -726,9 +728,9 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.06),
+                                    color: Colors.white.withValues(alpha: 0.06),
                                     borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                    border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -754,13 +756,13 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                                   padding: const EdgeInsets.all(10),
                                   decoration: BoxDecoration(
                                     color: _attachedPhotoPath != null
-                                        ? AppColors.netWorth.withOpacity(0.16)
-                                        : Colors.white.withOpacity(0.06),
+                                        ? AppColors.netWorth.withValues(alpha: 0.16)
+                                        : Colors.white.withValues(alpha: 0.06),
                                     borderRadius: BorderRadius.circular(18),
                                     border: Border.all(
                                       color: _attachedPhotoPath != null
-                                          ? AppColors.netWorth.withOpacity(0.45)
-                                          : Colors.white.withOpacity(0.12),
+                                          ? AppColors.netWorth.withValues(alpha: 0.45)
+                                          : Colors.white.withValues(alpha: 0.12),
                                     ),
                                   ),
                                   child: Icon(
@@ -833,7 +835,7 @@ class _TransactionFormModalState extends ConsumerState<TransactionFormModal> {
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.accentSky.withOpacity(0.32),
+                              color: AppColors.accentSky.withValues(alpha: 0.32),
                               blurRadius: 16,
                               offset: const Offset(0, 6),
                             ),

@@ -216,19 +216,19 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen>
                     margin: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isFilled ? dotColor : Colors.white.withOpacity(0.06),
+                      color: isFilled ? dotColor : Colors.white.withValues(alpha: 0.06),
                       border: Border.all(
                         color: isFilled
                             ? dotColor
                             : (hasError
-                                ? AppColors.expense.withOpacity(0.5)
-                                : Colors.white.withOpacity(0.18)),
+                                ? AppColors.expense.withValues(alpha: 0.5)
+                                : Colors.white.withValues(alpha: 0.18)),
                         width: 1.5,
                       ),
                       boxShadow: isFilled
                           ? [
                               BoxShadow(
-                                color: dotColor.withOpacity(0.45),
+                                color: dotColor.withValues(alpha: 0.45),
                                 blurRadius: 10,
                               ),
                             ]
@@ -256,7 +256,7 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen>
                     children: [
                       _canUseBiometrics
                           ? Material(
-                              color: AppColors.netWorth.withOpacity(0.14),
+                              color: AppColors.netWorth.withValues(alpha: 0.14),
                               shape: const CircleBorder(),
                               child: InkWell(
                                 customBorder: const CircleBorder(),
@@ -266,7 +266,7 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen>
                                   height: 72,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: AppColors.netWorth.withOpacity(0.35)),
+                                    border: Border.all(color: AppColors.netWorth.withValues(alpha: 0.35)),
                                   ),
                                   child: const Icon(
                                     Icons.fingerprint_rounded,
@@ -316,18 +316,18 @@ class _PasscodeLockScreenState extends State<PasscodeLockScreen>
 
   Widget _buildKeyButton(String key) {
     return Material(
-      color: Colors.white.withOpacity(0.06),
+      color: Colors.white.withValues(alpha: 0.06),
       shape: const CircleBorder(),
       child: InkWell(
         onTap: () => _onKeyPress(key),
         customBorder: const CircleBorder(),
-        splashColor: AppColors.accentSky.withOpacity(0.20),
+        splashColor: AppColors.accentSky.withValues(alpha: 0.20),
         child: Container(
           width: 72,
           height: 72,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.12), width: 1),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1),
           ),
           alignment: Alignment.center,
           child: Text(

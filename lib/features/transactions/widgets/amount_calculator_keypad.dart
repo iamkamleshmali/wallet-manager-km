@@ -98,8 +98,8 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
             padding: const EdgeInsets.symmetric(horizontal: 3),
             child: Material(
               color: key == '='
-                  ? AppColors.accentSky.withOpacity(0.18)
-                  : Colors.white.withOpacity(isAction ? 0.08 : 0.05),
+                  ? AppColors.accentSky.withValues(alpha: 0.18)
+                  : Colors.white.withValues(alpha: isAction ? 0.08 : 0.05),
               borderRadius: BorderRadius.circular(16),
               child: InkWell(
                 onTap: () => _onKeyPress(key),
@@ -110,8 +110,8 @@ class _AmountCalculatorKeypadState extends State<AmountCalculatorKeypad> {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: key == '='
-                          ? AppColors.accentSky.withOpacity(0.45)
-                          : Colors.white.withOpacity(0.10),
+                          ? AppColors.accentSky.withValues(alpha: 0.45)
+                          : Colors.white.withValues(alpha: 0.10),
                     ),
                   ),
                   alignment: Alignment.center,

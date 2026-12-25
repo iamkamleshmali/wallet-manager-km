@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/currency_formatter.dart';
+import '../../../core/utils/icon_resolver.dart';
 import '../models/account_model.dart';
 
 class AccountGroupCard extends StatefulWidget {
@@ -53,9 +54,9 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.05),
+        color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withOpacity(0.12), width: 1),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1),
       ),
       child: Column(
         children: [
@@ -71,7 +72,7 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: totalColor.withOpacity(0.16),
+                      color: totalColor.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(widget.group.iconData, color: totalColor, size: 17),
@@ -130,7 +131,7 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1),
                           ),
                           child: Row(
                             children: [
@@ -138,12 +139,12 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
                                 width: 42,
                                 height: 42,
                                 decoration: BoxDecoration(
-                                  color: accColor.withOpacity(0.20),
+                                  color: accColor.withValues(alpha: 0.20),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: accColor.withOpacity(0.35)),
+                                  border: Border.all(color: accColor.withValues(alpha: 0.35)),
                                 ),
                                 child: Icon(
-                                  IconData(acc.iconCodePoint, fontFamily: 'MaterialIcons'),
+                                  IconResolver.resolve(acc.iconCodePoint, fallback: IconResolver.defaultAccountIcon),
                                   color: accColor,
                                   size: 20,
                                 ),
@@ -190,7 +191,7 @@ class _AccountGroupCardState extends State<AccountGroupCard> {
                                     child: Text(
                                       'Edit',
                                       style: TextStyle(
-                                        color: AppColors.accentSky.withOpacity(0.9),
+                                        color: AppColors.accentSky.withValues(alpha: 0.9),
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                       ),

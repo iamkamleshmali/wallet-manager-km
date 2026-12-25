@@ -29,16 +29,7 @@ class NotificationService {
 
     try {
       tz.initializeTimeZones();
-      // Configure local timezone (fallback safely if needed)
-      try {
-        final String localName = DateTime.now().timeZoneName;
-        // In most environments, tz.local is already initialized; fallback safely:
-        tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
-      } catch (_) {
-        try {
-          tz.setLocalLocation(tz.local);
-        } catch (_) {}
-      }
+      _configureLocalTimeZone();
 
       const AndroidInitializationSettings androidSettings =
           AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -70,6 +61,41 @@ class NotificationService {
       }
     } catch (e) {
       debugPrint('NotificationService init error: $e');
+    }
+  }
+
+  void _configureLocalTimeZone() {
+    try {
+      final now = DateTime.now();
+      final offset = now.timeZoneOffset;
+      final tzName = now.timeZoneName;
+
+      // Fast path for IST (India)
+      if (tzName == 'IST' || offset == const Duration(hours: 5, minutes: 30)) {
+        tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+        return;
+      }
+
+      // Direct IANA match if platform provides one
+      if (tz.timeZoneDatabase.locations.containsKey(tzName)) {
+        tz.setLocalLocation(tz.getLocation(tzName));
+        return;
+      }
+
+      // Match first location sharing the current UTC offset
+      for (final entry in tz.timeZoneDatabase.locations.entries) {
+        final locNow = tz.TZDateTime.now(entry.value);
+        if (locNow.timeZoneOffset == offset) {
+          tz.setLocalLocation(entry.value);
+          return;
+        }
+      }
+
+      tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+    } catch (_) {
+      try {
+        tz.setLocalLocation(tz.getLocation('Asia/Kolkata'));
+      } catch (_) {}
     }
   }
 

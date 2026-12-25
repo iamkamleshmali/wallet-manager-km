@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
@@ -29,12 +30,26 @@ class ForceUpdateDialog extends ConsumerStatefulWidget {
 }
 
 class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
+  String? _installedVersion;
+
   @override
   void initState() {
     super.initState();
+    _loadInstalledVersion();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(updateProvider.notifier).setRelease(widget.release);
     });
+  }
+
+  Future<void> _loadInstalledVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() => _installedVersion = info.version);
+      }
+    } catch (_) {
+      // Fallback to AppConstants
+    }
   }
 
   String _formatBytes(int bytes) {
@@ -82,7 +97,7 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
             decoration: BoxDecoration(
               color: const Color(0xEB0F172A),
               borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white.withOpacity(0.14), width: 1),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.14), width: 1),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -93,9 +108,9 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                     width: 60,
                     height: 60,
                     decoration: BoxDecoration(
-                      color: AppColors.accentSky.withOpacity(0.16),
+                      color: AppColors.accentSky.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.accentSky.withOpacity(0.35), width: 1.5),
+                      border: Border.all(color: AppColors.accentSky.withValues(alpha: 0.35), width: 1.5),
                     ),
                     child: const Icon(
                       Icons.system_update_rounded,
@@ -124,13 +139,13 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.06),
+                        color: Colors.white.withValues(alpha: 0.06),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.white.withOpacity(0.10)),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                       ),
-                      child: const Text(
-                        'v${AppConstants.currentVersion}',
-                        style: TextStyle(
+                      child: Text(
+                        'v${_installedVersion ?? AppConstants.currentVersion}',
+                        style: const TextStyle(
                           color: AppColors.textSecondaryDark,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -144,9 +159,9 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: AppColors.accentSky.withOpacity(0.18),
+                        color: AppColors.accentSky.withValues(alpha: 0.18),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.accentSky.withOpacity(0.40)),
+                        border: Border.all(color: AppColors.accentSky.withValues(alpha: 0.40)),
                       ),
                       child: Text(
                         widget.release.tagName,
@@ -166,9 +181,9 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                   constraints: const BoxConstraints(maxHeight: 130),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.05),
+                    color: Colors.white.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.white.withOpacity(0.10)),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                   ),
                   child: SingleChildScrollView(
                     child: Text(
@@ -216,7 +231,7 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                     child: LinearProgressIndicator(
                       value: updateState.downloadProgress > 0 ? updateState.downloadProgress : null,
                       minHeight: 8,
-                      backgroundColor: Colors.white.withOpacity(0.08),
+                      backgroundColor: Colors.white.withValues(alpha: 0.08),
                       valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accentSky),
                     ),
                   ),
@@ -229,9 +244,9 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                     padding: const EdgeInsets.all(10),
                     margin: const EdgeInsets.only(bottom: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.expense.withOpacity(0.14),
+                      color: AppColors.expense.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.expense.withOpacity(0.30)),
+                      border: Border.all(color: AppColors.expense.withValues(alpha: 0.30)),
                     ),
                     child: Text(
                       updateState.errorMessage!,
@@ -244,7 +259,7 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                 if (isDownloading)
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: Colors.white.withOpacity(0.18)),
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                       padding: const EdgeInsets.symmetric(vertical: 13),
                     ),
@@ -272,7 +287,7 @@ class _ForceUpdateDialogState extends ConsumerState<ForceUpdateDialog> {
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.accentSky.withOpacity(0.30),
+                            color: AppColors.accentSky.withValues(alpha: 0.30),
                             blurRadius: 16,
                             offset: const Offset(0, 6),
                           ),

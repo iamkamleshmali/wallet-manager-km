@@ -19,11 +19,11 @@ enum TransactionType {
   Color get color {
     switch (this) {
       case TransactionType.expense:
-        return const Color(0xFFFF5E57);
+        return const Color(0xFFF472B6); // AppColors.expense
       case TransactionType.income:
-        return const Color(0xFF2E86DE);
+        return const Color(0xFF34D399); // Emerald for income
       case TransactionType.transfer:
-        return const Color(0xFF8C7AE6);
+        return const Color(0xFF818CF8); // AppColors.transfer
     }
   }
 }

@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/date_formatters.dart';
+import '../../../core/widgets/app_empty_state.dart';
 import '../../accounts/providers/account_provider.dart';
 import '../models/transaction_model.dart';
 import '../providers/transaction_provider.dart';
@@ -21,12 +24,13 @@ class _TransactionSearchScreenState extends ConsumerState<TransactionSearchScree
   bool _isSearching = false;
   String? _filterAccountId;
   String? _filterCategoryId;
+  TransactionType? _filterType;
+  DateTimeRange? _dateRange;
   Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
-    // Run initial search with empty query across full database
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _performSearch();
     });
@@ -40,20 +44,22 @@ class _TransactionSearchScreenState extends ConsumerState<TransactionSearchScree
   }
 
   void _onSearchChanged(String query) {
+    setState(() {});
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 250), () {
-      _performSearch();
-    });
+    _debounceTimer = Timer(const Duration(milliseconds: 220), _performSearch);
   }
 
   Future<void> _performSearch() async {
     setState(() => _isSearching = true);
     try {
       final results = await ref.read(transactionsProvider.notifier).searchDatabase(
-        query: _searchController.text,
-        accountId: _filterAccountId,
-        categoryId: _filterCategoryId,
-      );
+            query: _searchController.text,
+            accountId: _filterAccountId,
+            categoryId: _filterCategoryId,
+            type: _filterType,
+            startDate: _dateRange?.start,
+            endDate: _dateRange?.end,
+          );
       if (mounted) {
         setState(() {
           _searchResults = results;
@@ -65,10 +71,71 @@ class _TransactionSearchScreenState extends ConsumerState<TransactionSearchScree
     }
   }
 
+  Future<void> _pickDateRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2015),
+      lastDate: DateTime(now.year + 2),
+      initialDateRange: _dateRange,
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: AppColors.accentSky,
+            onPrimary: Color(0xFF060911),
+            surface: AppColors.darkCard,
+            onSurface: AppColors.textPrimaryDark,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) {
+      HapticFeedback.selectionClick();
+      setState(() => _dateRange = picked);
+      _performSearch();
+    }
+  }
+
+  void _clearAllFilters() {
+    HapticFeedback.lightImpact();
+    _searchController.clear();
+    setState(() {
+      _filterAccountId = null;
+      _filterCategoryId = null;
+      _filterType = null;
+      _dateRange = null;
+    });
+    _performSearch();
+  }
+
+  bool get _hasActiveFilters =>
+      _searchController.text.isNotEmpty ||
+      _filterAccountId != null ||
+      _filterCategoryId != null ||
+      _filterType != null ||
+      _dateRange != null;
+
   @override
   Widget build(BuildContext context) {
     final accounts = ref.watch(accountsProvider).accounts;
     final categories = ref.watch(transactionsProvider).categories;
+
+    final activeAccountName = _filterAccountId == null
+        ? 'Account'
+        : accounts
+            .where((a) => a.id == _filterAccountId)
+            .map((a) => a.name)
+            .firstOrNull ??
+            'Account';
+
+    final activeCategoryName = _filterCategoryId == null
+        ? 'Category'
+        : categories
+            .where((c) => c.id == _filterCategoryId)
+            .map((c) => c.name)
+            .firstOrNull ??
+            'Category';
 
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
@@ -87,97 +154,140 @@ class _TransactionSearchScreenState extends ConsumerState<TransactionSearchScree
           onChanged: _onSearchChanged,
         ),
         actions: [
-          if (_searchController.text.isNotEmpty)
+          if (_hasActiveFilters)
             IconButton(
-              icon: const Icon(Icons.clear_rounded),
-              onPressed: () {
-                _searchController.clear();
-                _performSearch();
-              },
+              tooltip: 'Clear Filters',
+              icon: const Icon(Icons.filter_alt_off_rounded, color: AppColors.accentSky),
+              onPressed: _clearAllFilters,
             ),
         ],
       ),
       body: Column(
         children: [
-          // Filter Chips Row
+          // Type Filter Row
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Row(
               children: [
-                // Account Filter
-                FilterChip(
-                  label: Text(
-                    _filterAccountId != null
-                        ? accounts.firstWhere((a) => a.id == _filterAccountId, orElse: () => accounts.first).name
-                        : 'All Accounts',
-                    style: TextStyle(
-                      color: _filterAccountId != null ? Colors.white : AppColors.textSecondaryDark,
-                      fontSize: 12,
-                    ),
-                  ),
-                  selected: _filterAccountId != null,
-                  selectedColor: AppColors.expense,
-                  backgroundColor: AppColors.darkCard,
-                  onSelected: (selected) {
-                    _showAccountFilterDialog(context, accounts);
+                _TypeFilterChip(
+                  label: 'All',
+                  selected: _filterType == null,
+                  color: AppColors.accentSky,
+                  onTap: () {
+                    setState(() => _filterType = null);
+                    _performSearch();
                   },
                 ),
                 const SizedBox(width: 8),
-                // Category Filter
-                FilterChip(
-                  label: Text(
-                    _filterCategoryId != null
-                        ? (categories.any((c) => c.id == _filterCategoryId)
-                            ? categories.firstWhere((c) => c.id == _filterCategoryId).name
-                            : 'Category')
-                        : 'All Categories',
-                    style: TextStyle(
-                      color: _filterCategoryId != null ? Colors.white : AppColors.textSecondaryDark,
-                      fontSize: 12,
-                    ),
-                  ),
-                  selected: _filterCategoryId != null,
-                  selectedColor: AppColors.income,
-                  backgroundColor: AppColors.darkCard,
-                  onSelected: (selected) {
-                    _showCategoryFilterDialog(context, categories);
+                _TypeFilterChip(
+                  label: 'Expense',
+                  selected: _filterType == TransactionType.expense,
+                  color: AppColors.expense,
+                  onTap: () {
+                    setState(() => _filterType = TransactionType.expense);
+                    _performSearch();
                   },
                 ),
-                if (_filterAccountId != null || _filterCategoryId != null) ...[
-                  const SizedBox(width: 8),
-                  ActionChip(
-                    label: const Text('Reset Filters', style: TextStyle(color: AppColors.expense, fontSize: 12)),
-                    backgroundColor: AppColors.darkCard,
-                    onPressed: () {
-                      setState(() {
-                        _filterAccountId = null;
-                        _filterCategoryId = null;
-                      });
-                      _performSearch();
-                    },
-                  ),
-                ],
+                const SizedBox(width: 8),
+                _TypeFilterChip(
+                  label: 'Income',
+                  selected: _filterType == TransactionType.income,
+                  color: AppColors.income,
+                  onTap: () {
+                    setState(() => _filterType = TransactionType.income);
+                    _performSearch();
+                  },
+                ),
+                const SizedBox(width: 8),
+                _TypeFilterChip(
+                  label: 'Transfer',
+                  selected: _filterType == TransactionType.transfer,
+                  color: AppColors.transfer,
+                  onTap: () {
+                    setState(() => _filterType = TransactionType.transfer);
+                    _performSearch();
+                  },
+                ),
               ],
             ),
           ),
-          const Divider(color: AppColors.darkBorder),
 
-          // Search Results List
+          // Account, Category, Date Range Chips Row
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Row(
+              children: [
+                PopupMenuButton<String>(
+                  color: AppColors.darkCard,
+                  onSelected: (val) {
+                    setState(() => _filterAccountId = val == '__ALL__' ? null : val);
+                    _performSearch();
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: '__ALL__', child: Text('All Accounts')),
+                    ...accounts.map((a) => PopupMenuItem(value: a.id, child: Text(a.name))),
+                  ],
+                  child: _PillFilterButton(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label: activeAccountName,
+                    isActive: _filterAccountId != null,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                PopupMenuButton<String>(
+                  color: AppColors.darkCard,
+                  onSelected: (val) {
+                    setState(() => _filterCategoryId = val == '__ALL__' ? null : val);
+                    _performSearch();
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: '__ALL__', child: Text('All Categories')),
+                    ...categories.map((c) => PopupMenuItem(value: c.id, child: Text(c.name))),
+                  ],
+                  child: _PillFilterButton(
+                    icon: Icons.category_outlined,
+                    label: activeCategoryName,
+                    isActive: _filterCategoryId != null,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: _pickDateRange,
+                  child: _PillFilterButton(
+                    icon: Icons.date_range_rounded,
+                    label: _dateRange == null
+                        ? 'Date Range'
+                        : '${DateFormatters.formatDateWithDay(_dateRange!.start).split(' ').take(2).join(' ')} – ${DateFormatters.formatDateWithDay(_dateRange!.end).split(' ').take(2).join(' ')}',
+                    isActive: _dateRange != null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(color: AppColors.darkDivider, height: 1),
+
+          // Results
           Expanded(
             child: _isSearching
-                ? const Center(child: CircularProgressIndicator(color: AppColors.expense))
+                ? const Center(child: CircularProgressIndicator(color: AppColors.accentSky))
                 : _searchResults.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No matching transactions found.',
-                          style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
-                        ),
+                    ? AppEmptyState(
+                        icon: Icons.search_off_rounded,
+                        title: 'No matching entries',
+                        message: _hasActiveFilters
+                            ? 'Try adjusting your search keywords or clearing active filters.'
+                            : 'Start typing to search across your entire ledger history.',
+                        accentColor: AppColors.accentIndigo,
+                        actionLabel: _hasActiveFilters ? 'Clear Filters' : null,
+                        actionIcon: Icons.refresh_rounded,
+                        onAction: _hasActiveFilters ? _clearAllFilters : null,
                       )
-                    : ListView.separated(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                         itemCount: _searchResults.length,
-                        separatorBuilder: (_, __) => const Divider(color: AppColors.darkDivider),
                         itemBuilder: (context, index) {
                           final tr = _searchResults[index];
                           return TransactionItemTile(
@@ -194,72 +304,88 @@ class _TransactionSearchScreenState extends ConsumerState<TransactionSearchScree
       ),
     );
   }
+}
 
-  void _showAccountFilterDialog(BuildContext context, List accounts) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.darkCard,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: const Text('All Accounts', style: TextStyle(color: AppColors.textPrimaryDark)),
-              onTap: () {
-                setState(() => _filterAccountId = null);
-                Navigator.pop(context);
-                _performSearch();
-              },
-            ),
-            ...accounts.map(
-              (a) => ListTile(
-                title: Text(a.name, style: const TextStyle(color: AppColors.textPrimaryDark)),
-                onTap: () {
-                  setState(() => _filterAccountId = a.id);
-                  Navigator.pop(context);
-                  _performSearch();
-                },
-              ),
-            ),
-          ],
+class _TypeFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _TypeFilterChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? color : Colors.white.withValues(alpha: 0.10),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? color : AppColors.textSecondaryDark,
+            fontSize: 12.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
         ),
       ),
     );
   }
+}
 
-  void _showCategoryFilterDialog(BuildContext context, List categories) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.darkCard,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (_) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: const Text('All Categories', style: TextStyle(color: AppColors.textPrimaryDark)),
-                onTap: () {
-                  setState(() => _filterCategoryId = null);
-                  Navigator.pop(context);
-                  _performSearch();
-                },
-              ),
-              ...categories.map(
-                (c) => ListTile(
-                  leading: Icon(c.iconData, color: c.color, size: 20),
-                  title: Text(c.name, style: const TextStyle(color: AppColors.textPrimaryDark)),
-                  onTap: () {
-                    setState(() => _filterCategoryId = c.id);
-                    Navigator.pop(context);
-                    _performSearch();
-                  },
-                ),
-              ),
-            ],
-          ),
+class _PillFilterButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isActive;
+
+  const _PillFilterButton({
+    required this.icon,
+    required this.label,
+    required this.isActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isActive ? AppColors.accentSky : AppColors.textSecondaryDark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: isActive
+            ? AppColors.accentSky.withValues(alpha: 0.15)
+            : Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isActive
+              ? AppColors.accentSky.withValues(alpha: 0.45)
+              : Colors.white.withValues(alpha: 0.10),
         ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: color),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
       ),
     );
   }

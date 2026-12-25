@@ -7,15 +7,15 @@ export const SITE_CONFIG = {
   siteUrl: "https://walletmanager.pages.dev",
   author: "Kamlesh Mali",
   github: {
-    owner: "iamkamleshmali",
+    owner: "iFlexKM",
     repo: "wallet-manager-km",
-    repoUrl: "https://github.com/iamkamleshmali/wallet-manager-km",
-    releasesUrl: "https://github.com/iamkamleshmali/wallet-manager-km/releases",
-    latestReleaseUrl: "https://github.com/iamkamleshmali/wallet-manager-km/releases/latest",
-    latestReleaseApiUrl: "https://api.github.com/repos/iamkamleshmali/wallet-manager-km/releases/latest",
-    latestApkDownloadUrl: "https://github.com/iamkamleshmali/wallet-manager-km/releases/latest/download/app-release.apk",
-    issuesUrl: "https://github.com/iamkamleshmali/wallet-manager-km/issues",
-    profileUrl: "https://github.com/iamkamleshmali",
+    repoUrl: "https://github.com/iFlexKM/wallet-manager-km",
+    releasesUrl: "https://github.com/iFlexKM/wallet-manager-km/releases",
+    latestReleaseUrl: "https://github.com/iFlexKM/wallet-manager-km/releases/latest",
+    latestReleaseApiUrl: "https://api.github.com/repos/iFlexKM/wallet-manager-km/releases/latest",
+    latestApkDownloadUrl: "https://github.com/iFlexKM/wallet-manager-km/releases/latest/download/app-release.apk",
+    issuesUrl: "https://github.com/iFlexKM/wallet-manager-km/issues",
+    profileUrl: "https://github.com/iFlexKM",
   },
 } as const;
 

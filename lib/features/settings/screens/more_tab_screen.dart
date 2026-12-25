@@ -2,13 +2,16 @@ import 'dart:io';
 import 'dart:ui';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/providers/currency_provider.dart';
 import '../../../core/services/csv_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/glass_widgets.dart';
 import '../../accounts/providers/account_provider.dart';
-import '../../accounts/screens/accounts_tab_screen.dart';
+import '../../budgets/screens/budgets_screen.dart';
 import '../../transactions/providers/transaction_provider.dart';
 import 'about_screen.dart';
 import 'backup_sync_screen.dart';
@@ -16,14 +19,38 @@ import 'calc_box_screen.dart';
 import 'configuration_screen.dart';
 import 'security_settings_screen.dart';
 
-class MoreTabScreen extends ConsumerWidget {
-  const MoreTabScreen({super.key});
+class MoreTabScreen extends ConsumerStatefulWidget {
+  final VoidCallback? onOpenAccountsTab;
 
-  void _handleCsvExportImport(BuildContext context, WidgetRef ref) {
+  const MoreTabScreen({super.key, this.onOpenAccountsTab});
+
+  @override
+  ConsumerState<MoreTabScreen> createState() => _MoreTabScreenState();
+}
+
+class _MoreTabScreenState extends ConsumerState<MoreTabScreen> {
+  String _versionLabel = AppConstants.currentVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted) {
+        setState(() => _versionLabel = info.version);
+      }
+    } catch (_) {}
+  }
+
+  void _handleCsvExportImport(BuildContext context) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (_) => ClipRRect(
+      builder: (sheetCtx) => ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
@@ -33,7 +60,7 @@ class MoreTabScreen extends ConsumerWidget {
               color: const Color(0xEB0F172A),
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
               border: Border(
-                top: BorderSide(color: Colors.white.withOpacity(0.14), width: 1),
+                top: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 1),
               ),
             ),
             child: SafeArea(
@@ -45,36 +72,71 @@ class MoreTabScreen extends ConsumerWidget {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.22),
+                      color: Colors.white.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
                   const SizedBox(height: 16),
                   ListTile(
-                    leading: _LeadingIconPill(icon: Icons.share_rounded, color: AppColors.income),
-                    title: const Text('Export & Share CSV Ledger', style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Compatible with Excel and Google Sheets', style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12)),
+                    leading: const _LeadingIconPill(icon: Icons.share_rounded, color: AppColors.income),
+                    title: const Text(
+                      'Export & Share CSV Ledger',
+                      style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Compatible with Excel and Google Sheets (preserves IDs & accounts)',
+                      style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
+                    ),
                     onTap: () async {
-                      Navigator.pop(context);
-                      await CsvService.instance.shareCsvExport();
+                      Navigator.pop(sheetCtx);
+                      try {
+                        await CsvService.instance.shareCsvExport();
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to export CSV: $e')),
+                          );
+                        }
+                      }
                     },
                   ),
                   const Divider(color: AppColors.darkDivider),
                   ListTile(
-                    leading: _LeadingIconPill(icon: Icons.file_upload_rounded, color: AppColors.expense),
-                    title: const Text('Import Transactions from CSV', style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600)),
-                    subtitle: const Text('Add transactions from a CSV file', style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12)),
+                    leading: const _LeadingIconPill(icon: Icons.file_upload_rounded, color: AppColors.expense),
+                    title: const Text(
+                      'Import Transactions from CSV',
+                      style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: const Text(
+                      'Maps accounts, categories & transfers with duplicate protection',
+                      style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
+                    ),
                     onTap: () async {
-                      Navigator.pop(context);
-                      final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['csv']);
-                      if (result != null && result.files.single.path != null) {
+                      Navigator.pop(sheetCtx);
+                      try {
+                        final result = await FilePicker.platform.pickFiles(
+                          type: FileType.custom,
+                          allowedExtensions: ['csv'],
+                        );
+                        if (result == null || result.files.single.path == null) return;
                         final content = await File(result.files.single.path!).readAsString();
-                        final count = await CsvService.instance.importTransactionsFromCsv(content);
+                        final summary = await CsvService.instance.importTransactionsFromCsv(content);
                         await ref.read(accountsProvider.notifier).loadAccounts();
                         await ref.read(transactionsProvider.notifier).loadTransactions();
                         if (context.mounted) {
+                          final parts = <String>[
+                            'Imported ${summary.imported}',
+                            if (summary.skipped > 0) '${summary.skipped} duplicates skipped',
+                            if (summary.failed > 0) '${summary.failed} failed',
+                          ];
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Successfully imported $count transactions!')),
+                            SnackBar(content: Text('${parts.join(' • ')}.')),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('CSV import failed: $e')),
                           );
                         }
                       }
@@ -90,7 +152,9 @@ class MoreTabScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final symbol = ref.watch(currencySymbolProvider);
+
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
       body: SafeArea(
@@ -117,27 +181,47 @@ class MoreTabScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   _GlassSettingsTile(
+                    icon: Icons.pie_chart_rounded,
+                    color: AppColors.income,
+                    title: 'Monthly Budgets',
+                    subtitle: 'Category spending limits & alerts',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BudgetsScreen()),
+                    ),
+                  ),
+                  const Divider(color: AppColors.darkDivider, height: 1),
+                  _GlassSettingsTile(
                     icon: Icons.tune_rounded,
                     color: AppColors.accentSky,
                     title: 'Configuration',
-                    subtitle: 'INR (₹) & Daily Reminder',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConfigurationScreen())),
+                    subtitle: 'Currency ($symbol) & Daily Reminder',
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ConfigurationScreen()),
+                    ),
                   ),
                   const Divider(color: AppColors.darkDivider, height: 1),
                   _GlassSettingsTile(
                     icon: Icons.account_balance_wallet_rounded,
                     color: AppColors.accentPink,
                     title: 'Accounts & Balance Sheet',
-                    subtitle: 'Manage Cash, Bank, Cards & Investments',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AccountsTabScreen())),
+                    subtitle: 'Switch to Accounts tab',
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      widget.onOpenAccountsTab?.call();
+                    },
                   ),
                   const Divider(color: AppColors.darkDivider, height: 1),
                   _GlassSettingsTile(
                     icon: Icons.calculate_rounded,
-                    color: const Color(0xFFFBBF24),
+                    color: AppColors.warning,
                     title: 'CalcBox',
                     subtitle: 'Quick Financial Calculator',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CalcBoxScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CalcBoxScreen()),
+                    ),
                   ),
                 ],
               ),
@@ -156,7 +240,10 @@ class MoreTabScreen extends ConsumerWidget {
                     color: AppColors.netWorth,
                     title: 'Passcode & Lock',
                     subtitle: '4-Digit PIN & Biometric Security',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SecuritySettingsScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const SecuritySettingsScreen()),
+                    ),
                   ),
                   const Divider(color: AppColors.darkDivider, height: 1),
                   _GlassSettingsTile(
@@ -164,15 +251,18 @@ class MoreTabScreen extends ConsumerWidget {
                     color: AppColors.accentSky,
                     title: 'Backup & Sync',
                     subtitle: 'Google Drive AppData & Local SQLite',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BackupSyncScreen())),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const BackupSyncScreen()),
+                    ),
                   ),
                   const Divider(color: AppColors.darkDivider, height: 1),
                   _GlassSettingsTile(
                     icon: Icons.table_chart_rounded,
                     color: AppColors.accentIndigo,
                     title: 'Excel / CSV',
-                    subtitle: 'Export & Import Ledger',
-                    onTap: () => _handleCsvExportImport(context, ref),
+                    subtitle: 'Export & Import Ledger Safely',
+                    onTap: () => _handleCsvExportImport(context),
                   ),
                 ],
               ),
@@ -188,8 +278,11 @@ class MoreTabScreen extends ConsumerWidget {
                 icon: Icons.info_outline_rounded,
                 color: AppColors.accentPink,
                 title: 'About App',
-                subtitle: 'v${AppConstants.currentVersion} • Check for OTA Updates',
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AboutScreen())),
+                subtitle: 'v$_versionLabel • Check for OTA Updates',
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AboutScreen()),
+                ),
               ),
             ),
             const SizedBox(height: 28),
@@ -243,9 +336,9 @@ class _LeadingIconPill extends StatelessWidget {
       width: 38,
       height: 38,
       decoration: BoxDecoration(
-        color: color.withOpacity(0.16),
+        color: color.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.28)),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
       ),
       child: Icon(icon, color: color, size: 20),
     );

@@ -117,9 +117,7 @@ class TransactionsState {
 }
 
 class TransactionsNotifier extends StateNotifier<TransactionsState> {
-  final Ref? _ref;
-
-  TransactionsNotifier([this._ref])
+  TransactionsNotifier([Ref? _])
       : super(TransactionsState(selectedDate: DateTime.now())) {
     loadTransactions();
   }
@@ -200,11 +198,17 @@ class TransactionsNotifier extends StateNotifier<TransactionsState> {
     String query = '',
     String? accountId,
     String? categoryId,
+    TransactionType? type,
+    DateTime? startDate,
+    DateTime? endDate,
   }) async {
     return await AppDatabase.instance.searchTransactions(
       query: query,
       accountId: accountId,
       categoryId: categoryId,
+      type: type,
+      startDate: startDate,
+      endDate: endDate,
     );
   }
 }

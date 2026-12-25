@@ -8,7 +8,7 @@ Live site: [https://walletmanager.pages.dev](https://walletmanager.pages.dev)
 
 ## 🚀 Key Highlights & Features
 
-- **Live GitHub Releases API Hook:** Automatically queries `https://api.github.com/repos/iamkamleshmali/wallet-manager-km/releases/latest` to extract the latest release tag (e.g. `v1.2.0`), asset size (`24.6 MB`), and direct APK download URL with graceful fallback.
+- **Live GitHub Releases API Hook:** Automatically queries `https://api.github.com/repos/iFlexKM/wallet-manager-km/releases/latest` to extract the latest release tag (e.g. `v1.2.0`), asset size (`24.6 MB`), and direct APK download URL with graceful fallback.
 - **Realbyte Design System:** Coral Red (`#FF5E57`) to Warm Orange (`#FF7A45`) hero gradient matching the classic Money Manager palette with crisp typography and subtle micro-animations.
 - **Dark Mode Support:** Smooth light/dark theme switcher with `localStorage` persistence and system preference detection.
 - **Interactive Phone Mockups:** 4 interactive views switching between:

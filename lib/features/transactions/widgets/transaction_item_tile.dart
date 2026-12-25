@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/icon_resolver.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../models/transaction_model.dart';
 
@@ -39,7 +40,7 @@ class TransactionItemTile extends StatelessWidget {
 
     final categoryColor = Color(transaction.categoryColorValue ?? 0xFF38BDF8);
     final iconData = transaction.categoryIconCodePoint != null
-        ? IconData(transaction.categoryIconCodePoint!, fontFamily: 'MaterialIcons')
+        ? IconResolver.resolve(transaction.categoryIconCodePoint)
         : (transaction.type == TransactionType.transfer
             ? Icons.swap_horiz_rounded
             : Icons.receipt_rounded);
@@ -70,9 +71,9 @@ class TransactionItemTile extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: badgeColor.withOpacity(0.16),
+                color: badgeColor.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: badgeColor.withOpacity(0.28), width: 1),
+                border: Border.all(color: badgeColor.withValues(alpha: 0.28), width: 1),
               ),
               child: Icon(iconData, color: badgeColor, size: 20),
             ),
@@ -114,9 +115,9 @@ class TransactionItemTile extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.06),
+                          color: Colors.white.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.white.withOpacity(0.10)),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
                         ),
                         child: Text(
                           accountLabel,

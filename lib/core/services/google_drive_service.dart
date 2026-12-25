@@ -135,23 +135,26 @@ class GoogleDriveBackupService {
       ) as drive.Media;
 
       final tempDir = await Directory.systemTemp.createTemp('gdrive_restore_');
-      final tempFile = File('${tempDir.path}/incoming_backup.sqlite');
+      try {
+        final tempFile = File('${tempDir.path}/incoming_backup.sqlite');
 
-      final List<int> dataStore = [];
-      await downloaded.stream.forEach((data) {
-        dataStore.addAll(data);
-      });
+        final List<int> dataStore = [];
+        await downloaded.stream.forEach((data) {
+          dataStore.addAll(data);
+        });
 
-      await tempFile.writeAsBytes(dataStore, flush: true);
+        await tempFile.writeAsBytes(dataStore, flush: true);
 
-      // Atomically and safely replace DB with connection closing and verification
-      await AppDatabase.instance.replaceDatabaseFileSafely(tempFile);
-
-      // Clean up temp file
-      if (await tempFile.exists()) {
-        await tempFile.delete();
+        // Atomically and safely replace DB with connection closing and verification
+        await AppDatabase.instance.replaceDatabaseFileSafely(tempFile);
+        return true;
+      } finally {
+        if (await tempDir.exists()) {
+          try {
+            await tempDir.delete(recursive: true);
+          } catch (_) {}
+        }
       }
-      return true;
     } catch (e) {
       debugPrint('Google Drive Restore error: $e');
       return false;

@@ -27,10 +27,10 @@ class GlassCard extends StatelessWidget {
     final content = Container(
       padding: padding ?? const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: surfaceColor ?? Colors.white.withOpacity(0.06),
+        color: surfaceColor ?? Colors.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
-          color: borderColor ?? Colors.white.withOpacity(0.12),
+          color: borderColor ?? Colors.white.withValues(alpha: 0.12),
           width: 1,
         ),
       ),
@@ -77,8 +77,8 @@ class AmbientMeshGlow extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.accentSky.withOpacity(0.22),
-                    AppColors.accentSky.withOpacity(0.0),
+                    AppColors.accentSky.withValues(alpha: 0.22),
+                    AppColors.accentSky.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -96,8 +96,8 @@ class AmbientMeshGlow extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.accentIndigo.withOpacity(0.22),
-                    AppColors.accentIndigo.withOpacity(0.0),
+                    AppColors.accentIndigo.withValues(alpha: 0.22),
+                    AppColors.accentIndigo.withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -115,8 +115,8 @@ class AmbientMeshGlow extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.accentPink.withOpacity(0.16),
-                    AppColors.accentPink.withOpacity(0.0),
+                    AppColors.accentPink.withValues(alpha: 0.16),
+                    AppColors.accentPink.withValues(alpha: 0.0),
                   ],
                 ),
               ),

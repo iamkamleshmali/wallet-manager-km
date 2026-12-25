@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/icon_resolver.dart';
 
 enum CategoryType {
   expense,
@@ -26,7 +27,7 @@ class CategoryModel {
     this.isDefault = false,
   });
 
-  IconData get iconData => IconData(iconCodePoint, fontFamily: 'MaterialIcons');
+  IconData get iconData => IconResolver.resolve(iconCodePoint);
   Color get color => Color(colorValue);
 
   Map<String, dynamic> toMap() {

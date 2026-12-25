@@ -2,7 +2,7 @@ name: wallet_manager
 description: "A pixel-perfect, high-performance Wallet Manager personal finance app built with Flutter, SQLite offline-first ledger, Google Drive sync, and GitHub Releases OTA in-app updater."
 publish_to: 'none'
 
-version: 1.1.0+3
+version: 1.2.0+4
 
 environment:
   sdk: '>=3.0.0 <4.0.0'

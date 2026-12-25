@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/currency_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/glass_widgets.dart';
 import '../../../core/utils/currency_formatter.dart';
@@ -15,6 +16,7 @@ class AccountsTabScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final symbol = ref.watch(currencySymbolProvider);
     final state = ref.watch(accountsProvider);
 
     return Scaffold(
@@ -42,9 +44,9 @@ class AccountsTabScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.06),
+                          color: Colors.white.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white.withOpacity(0.12)),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                         ),
                         child: Text(
                           '${state.accounts.length} wallets',
@@ -77,7 +79,7 @@ class AccountsTabScreen extends ConsumerWidget {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            CurrencyFormatter.format(state.netWorth),
+                            CurrencyFormatter.format(state.netWorth, symbol: symbol),
                             style: const TextStyle(
                               color: AppColors.textPrimaryDark,
                               fontSize: 30,
@@ -93,9 +95,9 @@ class AccountsTabScreen extends ConsumerWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: AppColors.asset.withOpacity(0.10),
+                                    color: AppColors.asset.withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: AppColors.asset.withOpacity(0.24)),
+                                    border: Border.all(color: AppColors.asset.withValues(alpha: 0.24)),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -133,9 +135,9 @@ class AccountsTabScreen extends ConsumerWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: AppColors.liability.withOpacity(0.10),
+                                    color: AppColors.liability.withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: AppColors.liability.withOpacity(0.24)),
+                                    border: Border.all(color: AppColors.liability.withValues(alpha: 0.24)),
                                   ),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,9 +220,9 @@ class AccountsTabScreen extends ConsumerWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.06),
+                              color: Colors.white.withValues(alpha: 0.06),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: Colors.white.withOpacity(0.12)),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                             ),
                             child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -252,7 +254,7 @@ class AccountsTabScreen extends ConsumerWidget {
                           Icon(
                             Icons.account_balance_wallet_outlined,
                             size: 46,
-                            color: AppColors.textMutedDark.withOpacity(0.7),
+                            color: AppColors.textMutedDark.withValues(alpha: 0.7),
                           ),
                           const SizedBox(height: 12),
                           const Text(

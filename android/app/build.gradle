@@ -68,8 +68,10 @@ android {
                 keyPassword = keystoreProperties['keyPassword']
                 storeFile = propStoreFile
                 storePassword = keystoreProperties['storePassword']
+            } else if (System.getenv("REQUIRE_RELEASE_SIGNING") == "true") {
+                throw new GradleException("Release signing credentials are required in CI (REQUIRE_RELEASE_SIGNING=true).")
             } else {
-                // Graceful fallback to debug key if release keystore is not yet set
+                // Local dev fallback only when release keystore is not configured
                 keyAlias = signingConfigs.debug.keyAlias
                 keyPassword = signingConfigs.debug.keyPassword
                 storeFile = signingConfigs.debug.storeFile

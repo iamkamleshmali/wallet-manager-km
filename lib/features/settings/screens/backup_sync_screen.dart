@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,7 +11,9 @@ import '../../../core/database/app_database.dart';
 import '../../../core/services/google_drive_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/glass_widgets.dart';
+import '../../../core/utils/date_formatters.dart';
 import '../../accounts/providers/account_provider.dart';
+import '../../budgets/providers/budget_provider.dart';
 import '../../transactions/providers/transaction_provider.dart';
 
 class BackupSyncScreen extends ConsumerStatefulWidget {
@@ -22,31 +25,35 @@ class BackupSyncScreen extends ConsumerStatefulWidget {
 
 class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
   bool _isLoading = false;
-  bool _autoSyncEnabled = false;
-  String _syncFrequency = 'daily';
-  String? _lastSyncTime;
+  DateTime? _lastSyncTime;
+  DateTime? _remoteBackupTime;
 
   @override
   void initState() {
     super.initState();
-    _loadPreferences();
+    _loadStatus();
   }
 
-  Future<void> _loadPreferences() async {
+  Future<void> _loadStatus() async {
     final prefs = await SharedPreferences.getInstance();
+    final savedIso = prefs.getString(AppConstants.prefLastSyncTime);
+    DateTime? parsed = savedIso != null ? DateTime.tryParse(savedIso) : null;
+
     if (mounted) {
-      setState(() {
-        _autoSyncEnabled = prefs.getBool(AppConstants.prefAutoSyncEnabled) ?? false;
-        _syncFrequency = prefs.getString(AppConstants.prefAutoSyncFrequency) ?? 'daily';
-        _lastSyncTime = prefs.getString(AppConstants.prefLastSyncTime);
-      });
+      setState(() => _lastSyncTime = parsed);
+    }
+
+    if (GoogleDriveBackupService.instance.currentUser != null) {
+      final remote = await GoogleDriveBackupService.instance.getLastBackupTimestamp();
+      if (mounted) {
+        setState(() => _remoteBackupTime = remote);
+      }
     }
   }
 
-  Future<void> _toggleAutoSync(bool val) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(AppConstants.prefAutoSyncEnabled, val);
-    setState(() => _autoSyncEnabled = val);
+  String _formatTimestamp(DateTime? dt) {
+    if (dt == null) return 'Never backed up yet';
+    return '${DateFormatters.formatDateWithDay(dt.toLocal())} • ${DateFormatters.formatTime(dt.toLocal())}';
   }
 
   Future<void> _exportLocalBackup() async {
@@ -59,6 +66,16 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
           [XFile(dbPath)],
           subject: 'Wallet Manager Database Backup',
           text: 'Backup file generated on ${DateTime.now().toLocal()}',
+        );
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Database file not found yet.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Export failed: $e')),
         );
       }
     } finally {
@@ -75,9 +92,9 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.darkCard,
-        title: const Text('Restore from Backup?'),
+        title: const Text('Restore from Local Backup?'),
         content: const Text(
-          'Importing this backup will replace current records. Are you sure you want to proceed?',
+          'Importing this backup will replace current records after validating the SQLite file. Continue?',
           style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 13),
         ),
         actions: [
@@ -88,7 +105,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restore', style: TextStyle(color: Colors.white)),
+            child: const Text('Restore', style: TextStyle(color: Color(0xFF060911), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -103,10 +120,12 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
 
       await ref.read(accountsProvider.notifier).loadAccounts();
       await ref.read(transactionsProvider.notifier).loadTransactions();
+      await ref.read(budgetsProvider.notifier).loadBudgets();
 
       if (mounted) {
+        HapticFeedback.mediumImpact();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Backup restored successfully!')),
+          const SnackBar(content: Text('Local backup restored successfully!')),
         );
       }
     } catch (e) {
@@ -126,13 +145,14 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
       final success = await GoogleDriveBackupService.instance.uploadBackupToDrive();
       if (mounted) {
         if (success) {
+          HapticFeedback.mediumImpact();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Google Drive backup sync completed!')),
+            const SnackBar(content: Text('Google Drive backup completed!')),
           );
-          _loadPreferences();
+          await _loadStatus();
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Drive sync failed. Please check internet & Google account.')),
+            const SnackBar(content: Text('Drive backup failed. Please check internet & Google account.')),
           );
         }
       }
@@ -146,9 +166,9 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.darkCard,
-        title: const Text('Restore from Cloud?'),
+        title: const Text('Restore from Google Drive?'),
         content: const Text(
-          'Restoring from Google Drive will replace your local transactions with the cloud backup. Do you want to proceed?',
+          'Restoring from Google Drive will replace your local ledger with the cloud backup. Continue?',
           style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 13),
         ),
         actions: [
@@ -159,7 +179,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Restore', style: TextStyle(color: Colors.white)),
+            child: const Text('Restore', style: TextStyle(color: Color(0xFF060911), fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -170,236 +190,137 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
     setState(() => _isLoading = true);
     try {
       final success = await GoogleDriveBackupService.instance.restoreBackupFromDrive();
+      if (success) {
+        await ref.read(accountsProvider.notifier).loadAccounts();
+        await ref.read(transactionsProvider.notifier).loadTransactions();
+        await ref.read(budgetsProvider.notifier).loadBudgets();
+      }
       if (mounted) {
-        if (success) {
-          await ref.read(accountsProvider.notifier).loadAccounts();
-          await ref.read(transactionsProvider.notifier).loadTransactions();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Database restored from Google Drive!')),
-            );
-          }
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No valid backup found in Drive AppData folder.')),
-          );
-        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              success
+                  ? 'Google Drive backup restored successfully!'
+                  : 'No backup found or restore failed.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  Future<void> _handleSignOut() async {
+    await GoogleDriveBackupService.instance.signOut();
+    if (mounted) {
+      setState(() => _remoteBackupTime = null);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Disconnected from Google Drive.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final googleUser = GoogleDriveBackupService.instance.currentUser;
+    final user = GoogleDriveBackupService.instance.currentUser;
+    final effectiveLastBackup = _remoteBackupTime ?? _lastSyncTime;
 
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
-      appBar: AppBar(title: const Text('Backup & Cloud Sync')),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.accentSky))
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Google Drive Section
-                GlassCard(
-                  padding: const EdgeInsets.all(18),
-                  borderRadius: 20,
+      appBar: AppBar(title: const Text('Backup & Sync')),
+      body: Stack(
+        children: [
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Honest Manual Backup Status Card (replaces non-functional auto-sync toggle)
+              AmbientMeshGlow(
+                child: GlassCard(
+                  enableBlur: true,
+                  padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Container(
-                            width: 42,
-                            height: 42,
+                            width: 44,
+                            height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.accentSky.withOpacity(0.16),
+                              color: AppColors.accentSky.withValues(alpha: 0.16),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.accentSky.withOpacity(0.28)),
+                              border: Border.all(color: AppColors.accentSky.withValues(alpha: 0.30)),
                             ),
-                            child: const Icon(Icons.cloud_sync_rounded, color: AppColors.accentSky, size: 22),
+                            child: const Icon(Icons.cloud_done_rounded, color: AppColors.accentSky, size: 22),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Text(
-                                  'Google Drive AppData Sync',
+                                  'Google Drive AppData',
                                   style: TextStyle(
                                     color: AppColors.textPrimaryDark,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  googleUser != null ? googleUser.email : 'Not signed in',
+                                  user != null ? user.email : 'Not connected • Manual backup',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 12),
                                 ),
                               ],
                             ),
                           ),
-                          if (googleUser == null)
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.accentSky,
-                                foregroundColor: const Color(0xFF060911),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              ),
-                              onPressed: () async {
-                                setState(() => _isLoading = true);
-                                try {
-                                  final user = await GoogleDriveBackupService.instance.signIn();
-                                  if (user == null && mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Google Sign-In was cancelled or requires Google Cloud OAuth registration with SHA-1.',
-                                        ),
-                                        duration: Duration(seconds: 4),
-                                      ),
-                                    );
-                                  }
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Sign in failed: $e')),
-                                    );
-                                  }
-                                } finally {
-                                  if (mounted) setState(() => _isLoading = false);
-                                }
-                              },
-                              child: const Text('Sign In', style: TextStyle(fontWeight: FontWeight.w700)),
-                            )
-                          else
-                            IconButton(
-                              icon: const Icon(Icons.logout_rounded, color: AppColors.expense),
-                              onPressed: () async {
-                                await GoogleDriveBackupService.instance.signOut();
-                                setState(() {});
-                              },
-                            ),
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const Divider(color: AppColors.darkDivider, height: 1),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Auto-Sync Backup', style: TextStyle(color: AppColors.textPrimaryDark, fontSize: 14, fontWeight: FontWeight.w600)),
-                        subtitle: const Text('Automatically sync database to Google Drive', style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5)),
-                        value: _autoSyncEnabled,
-                        activeColor: AppColors.accentSky,
-                        onChanged: _toggleAutoSync,
-                      ),
-                      if (_autoSyncEnabled)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                        ),
+                        child: Row(
                           children: [
-                            const Text('Frequency', style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 13)),
-                            DropdownButton<String>(
-                              value: _syncFrequency,
-                              dropdownColor: AppColors.darkCardElevated,
-                              underline: const SizedBox(),
-                              style: const TextStyle(color: AppColors.accentSky, fontWeight: FontWeight.w700),
-                              items: const [
-                                DropdownMenuItem(value: 'daily', child: Text('Daily')),
-                                DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-                              ],
-                              onChanged: (val) async {
-                                if (val != null) {
-                                  final prefs = await SharedPreferences.getInstance();
-                                  await prefs.setString(AppConstants.prefAutoSyncFrequency, val);
-                                  setState(() => _syncFrequency = val);
-                                }
-                              },
+                            Icon(
+                              effectiveLastBackup != null
+                                  ? Icons.check_circle_rounded
+                                  : Icons.schedule_rounded,
+                              size: 18,
+                              color: effectiveLastBackup != null
+                                  ? AppColors.income
+                                  : AppColors.warning,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Last Backed Up',
+                                    style: TextStyle(color: AppColors.textMutedDark, fontSize: 11),
+                                  ),
+                                  Text(
+                                    _formatTimestamp(effectiveLastBackup),
+                                    style: const TextStyle(
+                                      color: AppColors.textPrimaryDark,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
-                      if (_lastSyncTime != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          'Last Synced: ${_lastSyncTime!.substring(0, 16).replaceAll("T", " ")}',
-                          style: const TextStyle(color: AppColors.textMutedDark, fontSize: 11),
-                        ),
-                      ],
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: AppColors.accentSky.withOpacity(0.5)),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              ),
-                              icon: const Icon(Icons.cloud_upload_rounded, color: AppColors.accentSky, size: 18),
-                              label: const Text('Sync Now', style: TextStyle(color: AppColors.accentSky, fontWeight: FontWeight.w700)),
-                              onPressed: _syncToGoogleDrive,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: Colors.white.withOpacity(0.16)),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              ),
-                              icon: const Icon(Icons.cloud_download_rounded, color: AppColors.textSecondaryDark, size: 18),
-                              label: const Text('Restore', style: TextStyle(color: AppColors.textSecondaryDark)),
-                              onPressed: _restoreFromGoogleDrive,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Local SQLite Backup Section
-                GlassCard(
-                  padding: const EdgeInsets.all(18),
-                  borderRadius: 20,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: AppColors.accentPink.withOpacity(0.16),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.accentPink.withOpacity(0.28)),
-                            ),
-                            child: const Icon(Icons.folder_zip_rounded, color: AppColors.accentPink, size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Local SQLite Database Backup',
-                                  style: TextStyle(
-                                    color: AppColors.textPrimaryDark,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Offline export & import of your ledger file',
-                                  style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
                       const SizedBox(height: 16),
                       Row(
@@ -407,34 +328,147 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           Expanded(
                             child: ElevatedButton.icon(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.accentPink,
+                                backgroundColor: AppColors.accentSky,
                                 foregroundColor: const Color(0xFF060911),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                               ),
-                              icon: const Icon(Icons.download_rounded, size: 18),
-                              label: const Text('Export DB', style: TextStyle(fontWeight: FontWeight.w700)),
-                              onPressed: _exportLocalBackup,
+                              onPressed: _isLoading ? null : _syncToGoogleDrive,
+                              icon: const Icon(Icons.cloud_upload_rounded, size: 18),
+                              label: const Text('Backup Now', style: TextStyle(fontWeight: FontWeight.w800)),
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: Colors.white.withOpacity(0.16)),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                foregroundColor: AppColors.textPrimaryDark,
+                                side: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                               ),
-                              icon: const Icon(Icons.upload_rounded, color: AppColors.textPrimaryDark, size: 18),
-                              label: const Text('Import DB', style: TextStyle(color: AppColors.textPrimaryDark)),
-                              onPressed: _importLocalBackup,
+                              onPressed: _isLoading ? null : _restoreFromGoogleDrive,
+                              icon: const Icon(Icons.cloud_download_rounded, size: 18),
+                              label: const Text('Restore', style: TextStyle(fontWeight: FontWeight.w700)),
                             ),
                           ),
                         ],
                       ),
+                      if (user != null) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: _isLoading ? null : _handleSignOut,
+                            icon: const Icon(Icons.logout_rounded, size: 16, color: AppColors.textMutedDark),
+                            label: const Text(
+                              'Disconnect Account',
+                              style: TextStyle(color: AppColors.textMutedDark, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-              ],
+              ),
+              const SizedBox(height: 18),
+
+              const Padding(
+                padding: EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'On-Device SQLite Backup',
+                  style: TextStyle(
+                    color: AppColors.textSecondaryDark,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              GlassCard(
+                padding: EdgeInsets.zero,
+                borderRadius: 20,
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.income.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.save_alt_rounded, color: AppColors.income, size: 20),
+                      ),
+                      title: const Text(
+                        'Export Local SQLite File',
+                        style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                      subtitle: const Text(
+                        'Save or share a full copy of your database',
+                        style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMutedDark),
+                      onTap: _isLoading ? null : _exportLocalBackup,
+                    ),
+                    const Divider(color: AppColors.darkDivider, height: 1),
+                    ListTile(
+                      leading: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentIndigo.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(Icons.restore_rounded, color: AppColors.accentIndigo, size: 20),
+                      ),
+                      title: const Text(
+                        'Restore Local SQLite File',
+                        style: TextStyle(color: AppColors.textPrimaryDark, fontWeight: FontWeight.w600, fontSize: 14),
+                      ),
+                      subtitle: const Text(
+                        'Validated safely with automatic rollback',
+                        style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textMutedDark),
+                      onTap: _isLoading ? null : _importLocalBackup,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              GlassCard(
+                padding: const EdgeInsets.all(14),
+                borderRadius: 16,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.lock_outline_rounded, color: AppColors.textMutedDark, size: 18),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Backups are manual on-demand actions using Google\'s hidden appDataFolder over HTTPS. No background jobs run without your consent.',
+                        style: TextStyle(
+                          color: AppColors.textSecondaryDark.withValues(alpha: 0.9),
+                          fontSize: 12,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_isLoading)
+            Container(
+              color: Colors.black.withValues(alpha: 0.45),
+              child: const Center(
+                child: CircularProgressIndicator(color: AppColors.accentSky),
+              ),
             ),
+        ],
+      ),
     );
   }
 }

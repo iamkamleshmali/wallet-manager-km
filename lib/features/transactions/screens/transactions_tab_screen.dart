@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/currency_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/glass_widgets.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_formatters.dart';
+import '../../../core/widgets/app_empty_state.dart';
 import '../../accounts/providers/account_provider.dart';
 import '../models/transaction_model.dart';
 import '../providers/transaction_provider.dart';
@@ -22,6 +25,7 @@ class TransactionsTabScreen extends ConsumerStatefulWidget {
 
 class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
   bool _hideBalances = false;
+  TransactionType? _typeFilter;
 
   void _showMonthYearPicker(BuildContext context, DateTime current) {
     int selectedYear = current.year;
@@ -113,12 +117,14 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
   }
 
   String _formatBalance(double amount) {
-    if (_hideBalances) return '₹ ••••••';
-    return CurrencyFormatter.format(amount);
+    final symbol = CurrencyFormatter.defaultSymbol;
+    if (_hideBalances) return '$symbol ••••••';
+    return CurrencyFormatter.format(amount, symbol: symbol);
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(currencySymbolProvider);
     final transState = ref.watch(transactionsProvider);
     final accountsState = ref.watch(accountsProvider);
     final notifier = ref.read(transactionsProvider.notifier);
@@ -188,9 +194,9 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.06),
+                                  color: Colors.white.withValues(alpha: 0.06),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.white.withOpacity(0.12)),
+                                  border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -273,13 +279,13 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppColors.accentSky.withOpacity(0.16)
-                            : Colors.white.withOpacity(0.05),
+                            ? AppColors.accentSky.withValues(alpha: 0.16)
+                            : Colors.white.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
                           color: isSelected
-                              ? AppColors.accentSky.withOpacity(0.45)
-                              : Colors.white.withOpacity(0.10),
+                              ? AppColors.accentSky.withValues(alpha: 0.45)
+                              : Colors.white.withValues(alpha: 0.10),
                         ),
                       ),
                       child: Text(
@@ -330,7 +336,10 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
       return _buildMonthlySummary(transState);
     }
 
-    final list = transState.filteredTransactions;
+    final baseList = transState.filteredTransactions;
+    final list = _typeFilter == null
+        ? baseList
+        : baseList.where((tr) => tr.type == _typeFilter).toList();
     final Map<String, List<TransactionModel>> grouped = {};
     for (final tr in list) {
       final dateKey = DateFormatters.formatDateIso(tr.dateTime);
@@ -338,9 +347,16 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
     }
     final sortedKeys = grouped.keys.toList()..sort((a, b) => b.compareTo(a));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-      children: [
+    return RefreshIndicator(
+      color: AppColors.accentSky,
+      backgroundColor: AppColors.darkCard,
+      onRefresh: () async {
+        await ref.read(transactionsProvider.notifier).loadTransactions();
+        await ref.read(accountsProvider.notifier).loadAccounts();
+      },
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+        children: [
         // Frosted My Balance Hero Card with Ambient Mesh Glow
         AmbientMeshGlow(
           child: GlassCard(
@@ -364,11 +380,11 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: (deltaPositive ? AppColors.netWorth : AppColors.expense)
-                            .withOpacity(0.14),
+                            .withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: (deltaPositive ? AppColors.netWorth : AppColors.expense)
-                              .withOpacity(0.32),
+                              .withValues(alpha: 0.32),
                         ),
                       ),
                       child: Text(
@@ -399,10 +415,13 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
                   children: [
                     Expanded(
                       child: GestureDetector(
-                        onTap: () => TransactionFormModal.show(
-                          context,
-                          initialType: TransactionType.expense,
-                        ),
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          TransactionFormModal.show(
+                            context,
+                            initialType: TransactionType.expense,
+                          );
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           decoration: BoxDecoration(
@@ -432,16 +451,19 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: GestureDetector(
-                        onTap: () => TransactionFormModal.show(
-                          context,
-                          initialType: TransactionType.transfer,
-                        ),
+                        onTap: () {
+                          HapticFeedback.lightImpact();
+                          TransactionFormModal.show(
+                            context,
+                            initialType: TransactionType.transfer,
+                          );
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 11),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.08),
+                            color: Colors.white.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.white.withOpacity(0.14)),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
                           ),
                           child: const Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -471,7 +493,44 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
 
         // Compact Income vs Expense Segmented Summary Strip
         _buildIncomeExpenseStrip(income, expense),
-        const SizedBox(height: 18),
+        const SizedBox(height: 14),
+
+        // Quick Type Filter Chips
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _OverviewFilterChip(
+                label: 'All',
+                selected: _typeFilter == null,
+                color: AppColors.accentSky,
+                onTap: () => setState(() => _typeFilter = null),
+              ),
+              const SizedBox(width: 8),
+              _OverviewFilterChip(
+                label: 'Income',
+                selected: _typeFilter == TransactionType.income,
+                color: AppColors.income,
+                onTap: () => setState(() => _typeFilter = TransactionType.income),
+              ),
+              const SizedBox(width: 8),
+              _OverviewFilterChip(
+                label: 'Expense',
+                selected: _typeFilter == TransactionType.expense,
+                color: AppColors.expense,
+                onTap: () => setState(() => _typeFilter = TransactionType.expense),
+              ),
+              const SizedBox(width: 8),
+              _OverviewFilterChip(
+                label: 'Transfer',
+                selected: _typeFilter == TransactionType.transfer,
+                color: AppColors.transfer,
+                onTap: () => setState(() => _typeFilter = TransactionType.transfer),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
 
         // Section Header
         Row(
@@ -499,35 +558,24 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
         const SizedBox(height: 10),
 
         if (list.isEmpty)
-          GlassCard(
-            padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-            child: Column(
-              children: [
-                Icon(
-                  Icons.receipt_long_outlined,
-                  size: 46,
-                  color: AppColors.textMutedDark.withOpacity(0.7),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'No transactions this month',
-                  style: TextStyle(
-                    color: AppColors.textPrimaryDark,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Tap + in the dock or Add Entry above to log one.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textSecondaryDark,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
+          AppEmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: _typeFilter == null
+                ? 'No transactions this month'
+                : 'No ${_typeFilter!.displayName.toLowerCase()} entries',
+            message: _typeFilter == null
+                ? 'Tap + in the dock or Add Entry above to record your first transaction.'
+                : 'Try switching back to All to see other entries this month.',
+            accentColor: AppColors.accentSky,
+            actionLabel: _typeFilter == null ? 'Add Entry' : 'Show All',
+            actionIcon: _typeFilter == null ? Icons.add_rounded : Icons.filter_alt_off_rounded,
+            onAction: () {
+              if (_typeFilter == null) {
+                TransactionFormModal.show(context, initialType: TransactionType.expense);
+              } else {
+                setState(() => _typeFilter = null);
+              }
+            },
           )
         else
           ...sortedKeys.map((dateKey) {
@@ -552,16 +600,51 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
                     dayExpense: dayExpense,
                   ),
                   ...dayList.map((tr) {
-                    return TransactionItemTile(
-                      transaction: tr,
-                      onTap: () => TransactionFormModal.show(context, transactionToEdit: tr),
+                    return Dismissible(
+                      key: ValueKey('tx_${tr.id}'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        color: AppColors.expenseLight.withValues(alpha: 0.2),
+                        child: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppColors.expenseLight,
+                        ),
+                      ),
+                      onDismissed: (_) async {
+                        HapticFeedback.mediumImpact();
+                        final messenger = ScaffoldMessenger.of(context);
+                        final txNotifier = ref.read(transactionsProvider.notifier);
+                        final accNotifier = ref.read(accountsProvider.notifier);
+                        await txNotifier.deleteTransaction(tr.id);
+                        await accNotifier.loadAccounts();
+                        messenger.clearSnackBars();
+                        messenger.showSnackBar(
+                          SnackBar(
+                            content: Text('Deleted ${tr.categoryName ?? tr.type.displayName} entry'),
+                            action: SnackBarAction(
+                              label: 'Undo',
+                              onPressed: () async {
+                                await txNotifier.addTransaction(tr);
+                                await accNotifier.loadAccounts();
+                              },
+                            ),
+                          ),
+                        );
+                      },
+                      child: TransactionItemTile(
+                        transaction: tr,
+                        onTap: () => TransactionFormModal.show(context, transactionToEdit: tr),
+                      ),
                     );
                   }),
                 ],
               ),
             );
           }),
-      ],
+        ],
+      ),
     );
   }
 
@@ -617,7 +700,7 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
               Container(
                 width: 1,
                 height: 30,
-                color: Colors.white.withOpacity(0.10),
+                color: Colors.white.withValues(alpha: 0.10),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -810,6 +893,51 @@ class _TransactionsTabScreenState extends ConsumerState<TransactionsTabScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _OverviewFilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _OverviewFilterChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.18)
+              : Colors.white.withValues(alpha: 0.05),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? color.withValues(alpha: 0.6) : Colors.white.withValues(alpha: 0.10),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? color : AppColors.textSecondaryDark,
+            fontSize: 12.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_colors.dart';
 
+/// Intentional dark-only Fluid Glass theme for zero-flicker launch and consistent visual polish.
 class AppTheme {
   static ThemeData get darkTheme {
     return ThemeData(
@@ -45,13 +46,19 @@ class AppTheme {
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.darkCard,
-        selectedItemColor: AppColors.accentSky,
-        unselectedItemColor: AppColors.textSecondaryDark,
-        selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-        type: BottomNavigationBarType.fixed,
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: AppColors.darkCardElevated,
+        contentTextStyle: const TextStyle(color: AppColors.textPrimaryDark, fontSize: 13),
+        actionTextColor: AppColors.accentSky,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: AppColors.glassBorder),
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.transparent,
+        modalBackgroundColor: Colors.transparent,
         elevation: 0,
       ),
       tabBarTheme: const TabBarThemeData(
@@ -103,56 +110,6 @@ class AppTheme {
         ),
         hintStyle: const TextStyle(color: AppColors.textMutedDark, fontSize: 14),
         labelStyle: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
-      ),
-    );
-  }
-
-  static ThemeData get lightTheme {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      scaffoldBackgroundColor: AppColors.lightBackground,
-      colorScheme: const ColorScheme.light(
-        primary: AppColors.expense,
-        secondary: AppColors.income,
-        surface: AppColors.lightCard,
-        error: AppColors.expense,
-        onPrimary: Colors.white,
-        onSecondary: Colors.white,
-        onSurface: AppColors.textPrimaryLight,
-      ),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.lightBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: Brightness.dark,
-          statusBarBrightness: Brightness.light,
-        ),
-        titleTextStyle: TextStyle(
-          color: AppColors.textPrimaryLight,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-        ),
-        iconTheme: IconThemeData(color: AppColors.textPrimaryLight),
-      ),
-      cardTheme: CardThemeData(
-        color: AppColors.lightCard,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.lightBorder, width: 1),
-        ),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.lightCard,
-        selectedItemColor: AppColors.expense,
-        unselectedItemColor: AppColors.textSecondaryLight,
-        type: BottomNavigationBarType.fixed,
-        elevation: 8,
       ),
     );
   }
