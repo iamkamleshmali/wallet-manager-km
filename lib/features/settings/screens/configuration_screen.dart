@@ -303,7 +303,7 @@ class _ConfigurationScreenState extends ConsumerState<ConfigurationScreen> {
                     style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 11.5),
                   ),
                   value: _reminderEnabled,
-                  activeThumbColor: AppColors.accentSky,
+                  activeColor: AppColors.accentSky,
                   activeTrackColor: AppColors.accentSky.withValues(alpha: 0.35),
                   onChanged: _toggleReminder,
                 ),
